@@ -28,7 +28,7 @@ export default function EquipmentForm({
 
     const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const equipment: Equipment = {equipmentId, name};
+        const equipment: Equipment = {equipmentId, name: name.trim()};
         await onEquipmentChanged(equipment);
     };
 
@@ -44,6 +44,8 @@ export default function EquipmentForm({
                     required
                     minLength={2}
                     maxLength={50}
+                    pattern=".*\S.*"
+                    title="The name cannot be only spaces."
                 />
             </Form.Group>
 

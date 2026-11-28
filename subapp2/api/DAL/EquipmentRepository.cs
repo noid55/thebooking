@@ -46,4 +46,11 @@ public class EquipmentRepository : IEquipmentRepository
         await _db.SaveChangesAsync();
         return true;
     }
+    
+    public async Task<bool> NameExists(string name, int? excludeEquipmentId = null)
+    {
+        return await _db.Equipment.AnyAsync(e =>
+            e.Name == name &&
+            (excludeEquipmentId == null || e.EquipmentId != excludeEquipmentId));
+    }
 }

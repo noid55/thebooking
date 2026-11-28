@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using thebooking.DAL;
 using thebooking.DTOs;
 using thebooking.Models;
@@ -47,11 +48,18 @@ public class EquipmentAPIController : ControllerBase
             return BadRequest("Equipment data cannot be null");
         }
 
-        var equipment = new Equipment { Name = equipmentDto.Name };
+        var equipment = new Equipment { Name = equipmentDto.Name?.Trim() ?? string.Empty };
 
         // Runs the DataAnnotations on Equipment (StringLength on Name)
         if (!TryValidateModel(equipment))
         {
+            return ValidationProblem(ModelState);
+        }
+        
+        // Equipment names must be unique (also enforced by a unique index in BookingDbContext)
+        if (await _equipmentRepository.NameExists(equipment.Name))
+        {
+            ModelState.AddModelError(nameof(EquipmentDto.Name), "Equipment with this name already exists.");
             return ValidationProblem(ModelState);
         }
 
@@ -105,10 +113,16 @@ public class EquipmentAPIController : ControllerBase
             return NotFound("Equipment not found");
         }
 
-        existing.Name = equipmentDto.Name;
+        existing.Name = equipmentDto.Name?.Trim() ?? string.Empty;
 
         if (!TryValidateModel(existing))
         {
+            return ValidationProblem(ModelState);
+        }
+        
+        if (await _equipmentRepository.NameExists(existing.Name, id))
+        {
+            ModelState.AddModelError(nameof(EquipmentDto.Name), "Equipment with this name already exists.");
             return ValidationProblem(ModelState);
         }
 
@@ -139,6 +153,13 @@ public class EquipmentAPIController : ControllerBase
 
             _logger.LogInformation("[EquipmentAPIController] Equipment {EquipmentId:0000} deleted.", id);
             return NoContent();
+        }
+        catch (DbUpdateException ex)
+        {
+            // RoomEquipment -> Equipment uses DeleteBehavior.Restrict (BookingDbContext),
+            // so the database refuses to delete equipment that is still linked to rooms
+            _logger.LogWarning(ex, "[EquipmentAPIController] Equipment {EquipmentId:0000} is used by rooms and was not deleted.", id);
+            return Conflict("The equipment cannot be deleted because it is used by one or more rooms. Remove it from those rooms first.");
         }
         catch (Exception ex)
         {

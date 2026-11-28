@@ -54,8 +54,8 @@ public class BuildingAPIController : ControllerBase
         // Convert the DTO to the entity that is saved in the database
         var building = new Building
         {
-            Name = buildingDto.Name,
-            Address = buildingDto.Address
+            Name = buildingDto.Name?.Trim() ?? string.Empty,
+            Address = string.IsNullOrWhiteSpace(buildingDto.Address) ? null : buildingDto.Address.Trim()
         };
 
         // Runs the DataAnnotations on Building (StringLength on Name and Address)
@@ -127,8 +127,8 @@ public class BuildingAPIController : ControllerBase
         }
 
         // Update the building properties
-        existingBuilding.Name = buildingDto.Name;
-        existingBuilding.Address = buildingDto.Address;
+        existingBuilding.Name = buildingDto.Name?.Trim() ?? string.Empty;
+        existingBuilding.Address = string.IsNullOrWhiteSpace(buildingDto.Address) ? null : buildingDto.Address.Trim();
 
         // Same DataAnnotations check as in Create
         if (!TryValidateModel(existingBuilding))

@@ -291,6 +291,9 @@ namespace api.Migrations
 
                     b.HasKey("EquipmentId");
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("Equipment");
                 });
 
@@ -524,7 +527,7 @@ namespace api.Migrations
                     b.HasOne("thebooking.Models.Equipment", "Equipment")
                         .WithMany("RoomEquipments")
                         .HasForeignKey("EquipmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("thebooking.Models.Room", "Room")
