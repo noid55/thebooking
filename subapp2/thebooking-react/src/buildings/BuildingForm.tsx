@@ -30,7 +30,7 @@ export default function BuildingForm({
     const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         // An empty address is sent as null, so the table shows '–'
-        const building: Building = {buildingId, name, address: address || null};
+        const building: Building = {buildingId, name: name.trim(), address: address.trim() || null};
         await onBuildingChanged(building);
     };
 
@@ -46,6 +46,8 @@ export default function BuildingForm({
                     required
                     minLength={2}
                     maxLength={50}
+                    pattern=".*\S.*"
+                    title="The name cannot be only spaces."
                 />
             </Form.Group>
 
