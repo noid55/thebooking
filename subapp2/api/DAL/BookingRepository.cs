@@ -19,7 +19,11 @@ public class BookingRepository : IBookingRepository
 
     public async Task<Booking?> GetBookingById(int id)
     {
-        return await _db.Bookings.FindAsync(id);
+        // The API has no lazy loading, so Room must be loaded explicitly (eager loading),
+        // otherwise BookingDto.RoomName is null
+        return await _db.Bookings
+            .Include(b => b.Room)
+            .FirstOrDefaultAsync(b => b.BookingId == id);
     }
 
     public async Task Create(Booking booking)

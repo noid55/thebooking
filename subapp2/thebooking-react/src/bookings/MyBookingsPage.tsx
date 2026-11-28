@@ -1,13 +1,13 @@
 ﻿import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {Alert, Spinner} from 'react-bootstrap';
 import {Link} from 'react-router-dom';
-import {deleteBooking, getMyBookings} from '../services/bookingService';
+import {cancelBooking, deleteBooking, getMyBookings} from '../services/bookingService';
 import BookingTable from './BookingTable';
 import {Booking} from '../types/booking';
 
 export default function MyBookingsPage() {
     const {data: bookings = [], isLoading, error} = useQuery<Booking[], Error>({
-        queryKey: ['bookings'],
+        queryKey: ['bookings', 'mine'],
         queryFn: getMyBookings,
     });
 
@@ -21,8 +21,21 @@ export default function MyBookingsPage() {
     });
 
     const handleBookingDeleted = (bookingId: number) => {
-        if (window.confirm(`Are you sure you want to delete booking ${bookingId}?`)) {
+        if (window.confirm(`Delete booking ${bookingId} permanently? Its participants and messages are deleted too.`)) {
             deleteMutation.mutate(bookingId);
+        }
+    };
+
+    const cancelMutation = useMutation<Booking, Error, number>({
+        mutationFn: cancelBooking,
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: ['bookings']});
+        },
+    });
+
+    const handleBookingCancelled = (bookingId: number) => {
+        if (window.confirm(`Cancel booking ${bookingId}? The time slot becomes free again, but the booking stays in your list.`)) {
+            cancelMutation.mutate(bookingId);
         }
     };
 
@@ -40,6 +53,12 @@ export default function MyBookingsPage() {
                 </Alert>
             )}
 
+            {cancelMutation.error && (
+                <Alert variant="danger" dismissible onClose={() => cancelMutation.reset()}>
+                    {cancelMutation.error.message}
+                </Alert>
+            )}
+
             {isLoading ? (
                 <div className="text-center py-4">
                     <Spinner animation="border" size="sm" role="status"/>
@@ -49,7 +68,8 @@ export default function MyBookingsPage() {
             ) : bookings.length === 0 ? (
                 <Alert variant="info">You have no bookings yet.</Alert>
             ) : (
-                <BookingTable bookings={bookings} onBookingDeleted={handleBookingDeleted}/>
+                <BookingTable bookings={bookings} onBookingDeleted={handleBookingDeleted}
+                              onBookingCancelled={handleBookingCancelled}/>
             )}
         </div>
     );

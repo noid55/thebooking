@@ -217,6 +217,14 @@ public class BookingAPIController : ControllerBase
         {
             return StatusCode(403, "You can only delete your own bookings.");
         }
+        
+        
+        // Same rule as Update and Cancel: a booking that is cancelled or has started is part of
+        // the history, and deleting it would also delete its participations and messages (Cascade)
+        if (!_bookingService.CanBeChanged(booking))
+        {
+            return BadRequest("A cancelled booking, or a booking that has already started, cannot be deleted.");
+        }
 
         try
         {
@@ -229,6 +237,42 @@ public class BookingAPIController : ControllerBase
         {
             _logger.LogError(ex, "[BookingAPIController] Failed to delete booking {BookingId:0000}", id);
             return StatusCode(500, "An error occurred while deleting the booking.");
+        }
+    }
+    
+    // Cancelling keeps the booking (Status = Cancelled) instead of deleting it,
+    // the same as BookingController.Cancel in Subapp 1. Participations and messages are kept,
+    // and the time slot can be booked again, because the overlap checks ignore cancelled bookings.
+    [HttpPut("cancel/{id}")]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var booking = await _bookingRepository.GetBookingById(id);
+        if (booking == null)
+        {
+            return NotFound("Booking not found");
+        }
+
+        if (booking.UserId != GetCurrentUserId())
+        {
+            return StatusCode(403, "You can only cancel your own bookings.");
+        }
+
+        if (!_bookingService.CanBeChanged(booking))
+        {
+            return BadRequest("This booking is already cancelled or has already started.");
+        }
+
+        try
+        {
+            booking.Status = BookingStatus.Cancelled;
+            await _bookingRepository.Update(booking);
+            _logger.LogInformation("[BookingAPIController] Booking {BookingId:0000} cancelled.", id);
+            return Ok(ToDto(booking));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[BookingAPIController] Failed to cancel booking {BookingId:0000}", id);
+            return StatusCode(500, "An error occurred while cancelling the booking.");
         }
     }
 }

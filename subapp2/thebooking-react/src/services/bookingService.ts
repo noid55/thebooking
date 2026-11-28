@@ -51,6 +51,16 @@ export async function deleteBooking(bookingId: number): Promise<void> {
     }
 }
 
+export async function cancelBooking(bookingId: number): Promise<Booking> {
+    const response = await fetch(`${API_URL}/api/bookingapi/cancel/${bookingId}`, {
+        method: 'PUT',
+    });
+    if (!response.ok) {
+        throw new Error(await readErrorMessage(response));
+    }
+    return response.json();
+}
+
 // Same helper as in buildingService.ts
 async function readErrorMessage(response: Response): Promise<string> {
     const text = await response.text();

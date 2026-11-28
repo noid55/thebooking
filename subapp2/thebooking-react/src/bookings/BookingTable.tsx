@@ -5,13 +5,19 @@ import {Booking} from '../types/booking';
 interface BookingTableProps {
     bookings: Booking[];
     onBookingDeleted: (bookingId: number) => void;
+    onBookingCancelled: (bookingId: number) => void;
 }
 
 const formatDate = (s: string) => new Date(s).toLocaleDateString('nb-NO');
 const formatTime = (s: string) =>
     new Date(s).toLocaleTimeString('nb-NO', {hour: '2-digit', minute: '2-digit'});
 
-export default function BookingTable({bookings, onBookingDeleted}: BookingTableProps) {
+// Same rule as BookingService.CanBeChanged in the API: only confirmed bookings
+// that have not started yet can be updated, cancelled or deleted
+const canBeChanged = (b: Booking) =>
+    b.status === 'Confirmed' && new Date(b.startTime) > new Date();
+
+export default function BookingTable({bookings, onBookingDeleted, onBookingCancelled}: BookingTableProps) {
     return (
         <Table striped bordered hover responsive>
             <thead>
@@ -40,13 +46,19 @@ export default function BookingTable({bookings, onBookingDeleted}: BookingTableP
                         {booking.isOpen ? 'Open' : 'Private'}
                     </td>
                     <td className="text-center">
-                        {booking.status === 'Confirmed' && (
-                            <Link to={`/bookingupdate/${booking.bookingId}`}>Update</Link>
+                        {canBeChanged(booking) && (
+                            <>
+                                <Link to={`/bookingupdate/${booking.bookingId}`}>Update</Link>
+                                <Button onClick={() => onBookingCancelled(booking.bookingId!)}
+                                        variant="link" className="text-secondary">
+                                    Cancel
+                                </Button>
+                                <Button onClick={() => onBookingDeleted(booking.bookingId!)}
+                                        variant="link" className="text-danger">
+                                    Delete
+                                </Button>
+                            </>
                         )}
-                        <Button onClick={() => onBookingDeleted(booking.bookingId!)}
-                                variant="link" className="text-danger">
-                            Delete
-                        </Button>
                     </td>
                 </tr>
             ))}
