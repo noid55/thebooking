@@ -45,6 +45,18 @@ public class BookingDbContext : IdentityDbContext
         modelBuilder.Entity<Room>()
             .HasIndex(r => new { r.BuildingId, r.Name })
             .IsUnique();
+        
+        // Two equipment items cannot have the same name
+        modelBuilder.Entity<Equipment>()
+            .HasIndex(e => e.Name)
+            .IsUnique();
+
+        // Equipment that is used by a room cannot be deleted
+        modelBuilder.Entity<RoomEquipment>()
+            .HasOne(re => re.Equipment)
+            .WithMany(e => e.RoomEquipments)
+            .HasForeignKey(re => re.EquipmentId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // A user who owns bookings cannot be deleted
         modelBuilder.Entity<Booking>()
