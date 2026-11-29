@@ -92,7 +92,7 @@ using (var scope = app.Services.CreateScope())
     db.Database.Migrate();
     
 }
-DBInit.Seed(app);
+await DBInit.Seed(app);
 
 if (app.Environment.IsDevelopment())
 {

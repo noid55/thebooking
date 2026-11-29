@@ -5,13 +5,13 @@ namespace thebooking.DAL;
 
 public static class DBInit
 {
-    // Used as the "logged-in" user until JWT is in place (#6)
-    public const string TestUserId = "api-test-user";
-    public static void Seed(IApplicationBuilder app)
+    public static async Task Seed(IApplicationBuilder app)
     {
         using var serviceScope = app.ApplicationServices.CreateScope();
         BookingDbContext context = serviceScope.ServiceProvider.GetRequiredService<BookingDbContext>();
+        var userManager = serviceScope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
 
+        
         if (!context.Buildings.Any())
         {
             var buildings = new List<Building>
@@ -75,24 +75,23 @@ public static class DBInit
         }
         
         
-        // Temporary test user. Booking.UserId is a foreign key to AspNetUsers, so a
-        // booking needs a real user row. Remove when JWT + UserManager seeding (#6) is in.
-        if (!context.Users.Any(u => u.Id == TestUserId))
-        {
-            context.Users.Add(new IdentityUser
-            {
-                Id = TestUserId,
-                UserName = "apitest@oslomet.no",
-                NormalizedUserName = "APITEST@OSLOMET.NO",
-                Email = "apitest@oslomet.no",
-                NormalizedEmail = "APITEST@OSLOMET.NO"
-            });
-            context.SaveChanges();
-        }
-
-        // Bookings, participations and messages are not seeded in the API yet.
-        // Booking.UserId is a foreign key to AspNetUsers, so the seed users must be created first.
-        // That needs Identity (UserManager + roles) in the API, which comes with JWT auth (work package #6).
-        // Then copy the rest of DBInit from Subapp 1 (CreateStudentIfMissing + bookings).
+        // Seed users via UserManager so passwords are hashed (needed for login)
+        await CreateUserIfMissing(userManager, "student1@oslomet.no", "Student123!");
+        await CreateUserIfMissing(userManager, "student2@oslomet.no", "Student123!");
     }
+    private static async Task<IdentityUser> CreateUserIfMissing(
+        UserManager<IdentityUser> userManager, string email, string password)
+    {
+        var user = await userManager.FindByEmailAsync(email);
+        if (user == null)
+        {
+            user = new IdentityUser { UserName = email, Email = email, EmailConfirmed = true };
+            var result = await userManager.CreateAsync(user, password);
+            if (!result.Succeeded)
+                throw new InvalidOperationException(
+                    $"Could not create seed user {email}: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+        }
+        return user;
+    }
+    
 }

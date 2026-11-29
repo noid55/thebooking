@@ -34,6 +34,8 @@ Ved oppstart kjøres migrasjonene, roller (Admin, Manager, User) og admin-kontoe
 
 Admin-kontoen settes i `src/thebooking/appsettings.json` (`AdminAccount`). Man kan også registrere en ny bruker, som får rollen User.
 
+> Disse brukerne finnes bare i Subapp 1 sin database (`src/thebooking/Booking.db`). Subapp 2 har sin egen database og egne testbrukere, se [Testbrukere (Subapp 2)](#testbrukere-subapp-2).
+
 ### Roller og tilgang
 | Rolle | Hva rollen kan |
 |---|---|
@@ -52,6 +54,14 @@ npm run dev
 `npm run dev` starter både API-et og React-appen. Åpne `http://localhost:4000`. API-et kan testes direkte i Scalar på `http://localhost:5234/scalar/v1`.
 
 Se [subapp2/README.md](./subapp2/README.md) for detaljer, alternativ oppstart i to terminaler og feilsøking.
+
+### Testbrukere (Subapp 2)
+| Rolle | Brukernavn (e-post) | Passord |
+|---|---|---|
+| Student | `student1@oslomet.no` | `Student123!` |
+| Student | `student2@oslomet.no` | `Student123!` |
+
+Brukerne opprettes av `subapp2/api/DAL/DBInit.cs` med `UserManager` ved oppstart. API-et har egen database (`subapp2/api/Booking.db`), så brukerne er ikke de samme som i Subapp 1, selv om e-post og passord er like. Logg inn med e-posten som brukernavn. Det finnes ingen admin og ingen roller i API-et ennå. Man kan også registrere en ny bruker (`POST /api/auth/register`, f.eks. i Scalar).
 
 ## Kjøre testene
 Enhetstestene for Subapp 1 ligger i `src/thebooking.Tests/` (xUnit + NSubstitute). De tester `BookingController`, `RoomController` og `BookingService` med mockede repositorier, så de trenger ingen database.
@@ -83,82 +93,17 @@ src/thebooking/
   Remove-Item Booking.db*    # PowerShell (bash: rm Booking.db*)
   ```
 - **`address already in use`**: appen kjører allerede i en annen terminal (eller i Rider/VS Code). Stopp den først.
-- **Får ikke logget inn som student1/student2**: studentene og resten av testdataene legges bare inn når appen kjører i Development (`ASPNETCORE_ENVIRONMENT=Development`, som er satt i `Properties/launchSettings.json`). Admin-kontoen opprettes alltid.
-- **Får ikke logget inn som admin**: sjekk om du har satt `AdminAccount:Password` i user secrets (`dotnet user-secrets list` i `src/thebooking`). User secrets overstyrer `appsettings.json`. Admin-kontoen lages bare hvis den mangler, så et endret passord i konfigurasjonen endrer ikke en admin som allerede finnes i databasen. Slett `Booking.db*` for å starte på nytt.
+- **Får ikke logget inn som student1/student2 i Subapp 1**: studentene og resten av testdataene legges bare inn når appen kjører i Development (`ASPNETCORE_ENVIRONMENT=Development`, som er satt i `Properties/launchSettings.json`). Admin-kontoen opprettes alltid.
+- **Får ikke logget inn i Subapp 2**: har du en `subapp2/api/Booking.db` fra før testbrukerne ble lagt inn, inneholder den bare den gamle `apitest@oslomet.no`, som ikke har passord. Stopp API-et og slett `subapp2/api/Booking.db*`. Husk også at admin-kontoen fra Subapp 1 ikke finnes i API-et.
+- **Får ikke logget inn som admin (Subapp 1)**: sjekk om du har satt `AdminAccount:Password` i user secrets (`dotnet user-secrets list` i `src/thebooking`). User secrets overstyrer `appsettings.json`. Admin-kontoen lages bare hvis den mangler, så et endret passord i konfigurasjonen endrer ikke en admin som allerede finnes i databasen. Slett `Booking.db*` for å starte på nytt.
 - **Siden mangler stil eller jQuery-validering virker ikke**: `wwwroot/lib` mangler. LibMan henter bibliotekene ved `dotnet build`, så kjør en build (krever nett første gang).
 - **Advarsel om HTTPS-sertifikat** når du bruker https-profilen (`https://localhost:7108`): kjør `dotnet dev-certs https --trust` én gang, eller bruk http-profilen på port 5190.
 
 ## For utviklere
 - `dotnet ef` trengs bare for å *lage* nye migrasjoner, ikke for å kjøre appen. Subapp 1 har verktøyet i `src/thebooking/dotnet-tools.json` (`dotnet tool restore`). For Subapp 2: `dotnet tool install --global dotnet-ef`.
-- Datalaget (Models, DAL, Services) i Subapp 2 er kopiert fra Subapp 1 og må holdes i synk manuelt. Bevisste forskjeller i API-et: ingen lazy loading (bruker `.Include()` i stedet), og bookinger seedes ikke før Identity/JWT er på plass i API-et.
+- Datalaget (Models, DAL, Services) i Subapp 2 er kopiert fra Subapp 1 og må holdes i synk manuelt. Bevisste forskjeller i API-et: ingen lazy loading (bruker `.Include()` i stedet), og bookinger seedes ikke ennå (testbrukerne seedes, men bookingdelen av DBInit er ikke kopiert over).
 
 ---
-
-## Notater fra utviklingen
-Arbeidsnotater fra gruppa underveis. For oppdatert informasjon om kjøring, se toppen av denne filen.
-
-### Home page og shared view 
-Under [thebooking/src/thebooking/Views/shared/_Layout.cshtml](./src/thebooking/Views/Shared/_Layout.cshtml) ligger _layout.cshtml filen. 
-Her lagres et felles shared layout, aner ikke hvordan det funker. 
-Jeg tror at den setter inn det samme layoutet på alle sidene, og i _Layout.cshtml har den kode som bare viser en vilkårlig view basert på hvilken side man velger.
-Men det gir oss hvertfall en navbar som dukker opp på alle de forksjellige sidene av applikasjonen.
-Vi har også laget en "Home" page som er default når applikasjonen starter (altså den vises på root directory ```http://localhost:5190``). 
-
-Denne ligger lagret under [thebooking/src/thebooking/Views/Home/Index.cshtml](./src/thebooking/Views/Home/Index.cshtml). Her definers hjemmesiden, den er per nå veldig enkel og tjener ingen funksjon. Men kult uansett? 😁💪
-
-Vi har også implementert en slags felles import fil? Aner ikke hvorfor eller hva fordelene er. 
-Såvidt jeg forstår det importerer den felles på alle filene vi lagrer?  
-``` 
-@using thebooking
-@using thebooking.Models
-@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-```
-Det var en del ting under denne biten som var litt forvirrende og ikke like enkelt å forklare. 
-Se [Demo-ShopMVC-2-HomeView-Navigation.pdf](DemoDokumentasjon/Demo-ShopMVC-2-HomeView-Navigation.pdf) for mer informasjon om enten startsiden, shared views eller imports.
-
-### thebooking.slnx
-Kjørt samtaler med AI ift å bygge prosjektstruktur, og den sier at det er kjekt å ha en solution fil (.slnx). 
-Den gir prosjektet en slaks oversikt over hvilke løsninger som er implementert, usikker på hvor nødvendig det er for våres prosjekt men vi ser an. 
-Legg til forskjellige solution filer med f.eks:
-
-```dotnet sln thebooking.slnx add src/thebooking/thebooking.csproj``` 
-
-Se om løsningen er lagt til filen riktig med: 
-```dotnet sln thebooking.slnx list```
-
-
-### Frontend-notater
-
-Features: 
-* Oversikt over rom som er ledige
-  * Mulighet for å se romkapasitet
-  * Hva slaks type rom det er
-* Reserve et rom
-* Filtreringsmulighet/Søk (velge bygning, rom, tidspunkt, plasser)
-* Se hvilke rombestillinger man har gjort
-* Kalender (mulighet for å velge dager/uker/månder)
-
-Grensesnitt å ta inspirasjon fra (Read: Straight up kopier dette)
-https://booking.oslo.kommune.no/?loanType=singleLoan&purposes=&date=2026-09-16&datePicker1=2026-09-16&duration=PT1H&searchType=list
-![img_1.png](img_1.png)
-
-### Logging og feilhåndtering
-
-Lagt til logging i ```RoomController```, bruker ```ILogger<RoomController>```.
-- ```ILogger<RoomController>``` logger det som skjer i ```RoomController```.
-- Serilog er satt opp i ```Program.cs```.
-- Logfører til konsollen og [thebooking/src/thebooking/Logs](./src/thebooking/Logs), filene får tidsstempel og dato.
-
-Loggnivå
-- ```LogInformation``` brukes for vanlige ting som skjer, for eksempel når Room-tabellen blir åpnet.
-- ```LogWarning``` brukes når et rom ikke blir funnet, altså når vi returnerer NotFound().
-- ```LogError``` brukes hvis det oppstår en exception.
-
-Feilhåndtering
-
-```try/catch``` rundt ```SaveChangesAsync()``` i ```Create```,```Edit``` og ```Delete```
-
-Feil i databasen blir logget med ```LogError``` Applikasjonen gir feilmelding istedet for å krasje.
 
 
 ### Stock pictures for rooms
