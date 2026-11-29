@@ -2,13 +2,7 @@ import { useState } from 'react';
 import { Button, Table } from 'react-bootstrap';
 import { Room } from '../types/room';
 import { Link } from 'react-router-dom';
-
-const roomImages = [
-  '/images/room1.jpg',
-  '/images/room2.avif',
-  '/images/room3.webp',
-  '/images/room4.webp',
-];
+import { getRoomImage } from '../shared/roomImage';
 
 interface RoomTableProps {
   rooms: Room[];
@@ -58,15 +52,15 @@ export default function RoomTable({ rooms, onRoomDeleted }: RoomTableProps) {
           </thead>
 
           <tbody>
-          {rooms.map((room, index) => (
+          {rooms.map((room) => (
               <tr key={room.roomId}>
-                <td>{room.name}</td>
+                <td><Link to={`/roomdetails/${room.roomId}`}>{room.name}</Link></td>
                 <td>{room.buildingName}</td>
                 <td>{room.capacity}</td>
                 {showDescriptions && (<td>{room.description}</td>)}
                 {showImages && (
                     <td><img 
-                          src={roomImages[index % roomImages.length]}
+                          src={getRoomImage(room.roomId!)}
                           alt={`Room ${room.name}`}
                           style={{
                             width: '120px',
