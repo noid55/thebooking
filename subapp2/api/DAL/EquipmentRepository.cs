@@ -53,4 +53,15 @@ public class EquipmentRepository : IEquipmentRepository
             e.Name == name &&
             (excludeEquipmentId == null || e.EquipmentId != excludeEquipmentId));
     }
+    
+    public async Task<List<int>> GetMissingIds(List<int> equipmentIds)
+    {
+        // One query: SELECT EquipmentId FROM Equipment WHERE EquipmentId IN (...)
+        var existingIds = await _db.Equipment
+            .Where(e => equipmentIds.Contains(e.EquipmentId))
+            .Select(e => e.EquipmentId)
+            .ToListAsync();
+
+        return equipmentIds.Except(existingIds).ToList();
+    }
 }

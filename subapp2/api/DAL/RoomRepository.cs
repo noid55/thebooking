@@ -17,6 +17,7 @@ public class RoomRepository : IRoomRepository
     {
         return await _db.Rooms
             .Include(r => r.Building)
+            .Include(r => r.RoomEquipments!).ThenInclude(re => re.Equipment)
             .ToListAsync();
     }
 
@@ -24,6 +25,7 @@ public class RoomRepository : IRoomRepository
     {
         return await _db.Rooms
             .Include(r => r.Building)
+            .Include(r => r.RoomEquipments!).ThenInclude(re => re.Equipment)
             .FirstOrDefaultAsync(r => r.RoomId == id);
     }
 
@@ -51,30 +53,7 @@ public class RoomRepository : IRoomRepository
         await _db.SaveChangesAsync();
         return true;
     }
-    // filtrere på bygning, minimum kapasitet og utstyr (filter som ikke er fylt ut, blir ikke brukt)
-    public async Task<IEnumerable<Room>> Search(int? buildingId, int? minCapacity, List<int>? equipmentIds)
-    {
-        IQueryable<Room> query = _db.Rooms;
-
-        if (buildingId.HasValue)
-        {
-            query = query.Where(r => r.BuildingId == buildingId.Value);
-        }
-        if (minCapacity.HasValue)
-        {
-            query = query.Where(r => r.Capacity >= minCapacity.Value);
-        }
-        if (equipmentIds != null)
-        {
-            foreach (var equipmentId in equipmentIds)
-            {
-                query = query.Where(r => r.RoomEquipments!.Any(re => re.EquipmentId == equipmentId));
-            }
-        }
-
-        return await query.ToListAsync();
-    }
-
+   
     // true hvis bygget allerede har et rom med samme navn.
     // excludeRoomId brukes ved redigering så rommet ikke kolliderer med seg selv.
     public async Task<bool> NameExistsInBuilding(string name, int buildingId, int? excludeRoomId = null)

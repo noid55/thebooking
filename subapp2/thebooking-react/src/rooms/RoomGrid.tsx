@@ -38,6 +38,8 @@ export default function RoomGrid({ rooms, onRoomDeleted }: RoomGridProps) {
                     <br />
                     <strong>Capacity:</strong> {room.capacity}
                     <br />
+                    <strong>Equipment:</strong> {room.equipmentNames?.length ? room.equipmentNames.join(', ') : 'None'}
+                    <br />
                     <strong>Description:</strong> {room.description}
                   </Card.Text>
                   {onRoomDeleted && (
