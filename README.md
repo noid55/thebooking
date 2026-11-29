@@ -86,6 +86,28 @@ src/thebooking/
 └── wwwroot/       Statiske filer (CSS, bilder, Bootstrap/jQuery fra LibMan)
 ```
 
+## Prosjektstruktur (Subapp 2)
+```
+subapp2/
+├── api/                        ASP.NET Core Web API (backend)
+│   ├── Controllers/            Tar imot HTTP-forespørsler og returnerer JSON (Auth, Booking, Building, Equipment, Room)
+│   ├── Models/                 Entitetene som blir tabeller i databasen (Room, Booking, Building, ...)
+│   ├── DTOs/                   Data som sendes mellom API og klient (BookingDto, RoomDto, LoginDto, ...)
+│   ├── DAL/                    BookingDbContext, repositoriene (interface + implementasjon) og DBInit (testdata og testbrukere)
+│   ├── Services/               BookingService (forretningsregler: validering av bookinger)
+│   └── Migrations/             EF Core-migrasjoner
+│
+└── thebooking-react/           React + TypeScript (frontend, Vite)
+    └── src/
+        ├── auth/               Innlogging, registrering og beskyttede ruter (JWT)
+        ├── bookings/ buildings/ equipment/ rooms/ home/
+        │                       Sider og komponenter, én mappe per område
+        ├── services/           API-kall mot backend (room-, building-, equipment- og bookingService)
+        ├── types/              TypeScript-typer (Booking, Room, Building, ...)
+        └── shared/             Felles komponenter (NavMenu)
+```
+Subapp 2 har ingen `Views/`, `ViewModels/` eller `Data/` (roller og admin), siden grensesnittet er React og API-et ikke har roller ennå.
+
 ## Vanlige feil
 - **`table "Rooms" already exists`, `no such table`, `FOREIGN KEY constraint failed` eller rare testdata** etter `git pull` eller bytte av branch: den lokale databasen er laget av en annen versjon av koden. Stopp appen og slett den, så lages en ny ved neste oppstart:
   ```
