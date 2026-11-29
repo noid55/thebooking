@@ -1,6 +1,6 @@
 @using Microsoft.AspNetCore.Identity
 @using thebooking.Models
-@model IEnumerable<Booking>
+@model thebooking.ViewModels.BookingsViewModel
 @inject UserManager<IdentityUser> UserManager
 
 @{
@@ -8,10 +8,10 @@
     var isAdmin = User.IsInRole("Admin");
 }
 
-<h1>@ViewBag.CurrentViewName</h1>
+<h1>@Model.CurrentViewName</h1>
 <a asp-action="Create" class="btn btn-primary">Book a room</a>
 
-@if (!Model.Any())
+@if (!Model.Bookings.Any())
 {
     <p>No bookings.</p>
 }
@@ -29,7 +29,7 @@ else
             <th>Status</th>
             <th></th>
         </tr>
-        @foreach (var booking in Model)
+        @foreach (var booking in Model.Bookings)
         {
             <tr>
                 <td>@booking.BookingId</td>
@@ -53,7 +53,11 @@ else
                     @* Edit and Delete are only shown to the owner of the booking or an admin *@
                     @if (booking.UserId == currentUserId || isAdmin)
                     {
-                        <a asp-action="Edit" asp-route-id="@booking.BookingId" class="btn btn-primary btn-sm">Edit</a>
+                        @* Edit is hidden when the booking is cancelled or has already started (same rule as BookingService.CanBeChanged) *@
+                        @if (booking.Status == BookingStatus.Confirmed && booking.StartTime > DateTime.Now)
+                        {
+                            <a asp-action="Edit" asp-route-id="@booking.BookingId" class="btn btn-primary btn-sm">Edit</a>
+                        }
                         <a asp-action="Delete" asp-route-id="@booking.BookingId" class="btn btn-danger btn-sm">Delete</a>
                     }
                 </td>
