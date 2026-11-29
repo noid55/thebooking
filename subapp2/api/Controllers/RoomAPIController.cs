@@ -28,15 +28,7 @@ public class RoomAPIController : ControllerBase
     public async Task<IActionResult> RoomList()
     {
         var rooms = await _roomRepository.GetAll();
-        var dtos = rooms.Select(r => new RoomDto
-        {
-            RoomId = r.RoomId,
-            Name = r.Name,
-            Capacity = r.Capacity,
-            BuildingId = r.BuildingId,
-            BuildingName = r.Building?.Name,
-            Description = r.Description
-        });
+        var dtos = rooms.Select(ToDto);
         return Ok(dtos);
     }
 
@@ -80,17 +72,11 @@ public class RoomAPIController : ControllerBase
         {
             await _roomRepository.Create(room);
 
-            var createdRoom = new RoomDto
-            {
-                RoomId = room.RoomId,
-                Name = room.Name,
-                Capacity = room.Capacity,
-                BuildingId = room.BuildingId,
-                BuildingName = building.Name,
-                Description = room.Description
-            };
+            // The join rows need the new RoomId, so they're added after the room is saved
+            await _roomRepository.UpdateEquipment(room.RoomId, roomDto.EquipmentIds.Distinct().ToList());
 
-            return StatusCode(201, createdRoom);
+            var createdRoom = await _roomRepository.GetRoomById(room.RoomId);
+            return StatusCode(201, ToDto(createdRoom!));
         }
         catch (Exception ex)
         {
@@ -162,7 +148,13 @@ public class RoomAPIController : ControllerBase
             // Keep the navigation in sync with the new BuildingId (also gives the DTO the right BuildingName)
             existingRoom.Building = building;
             await _roomRepository.Update(existingRoom);
-            return Ok(ToDto(existingRoom));
+
+            // N:M: removes unchecked equipment and adds new ones (Distinct avoids breaking the unique index)
+            await _roomRepository.UpdateEquipment(id, roomDto.EquipmentIds.Distinct().ToList());
+
+            // Fetch again so the DTO gets the updated equipment list including names
+            var updatedRoom = await _roomRepository.GetRoomById(id);
+            return Ok(ToDto(updatedRoom!));
         }
         catch (Exception ex)
         {
@@ -205,6 +197,8 @@ public class RoomAPIController : ControllerBase
         Capacity = room.Capacity,
         BuildingId = room.BuildingId,
         BuildingName = room.Building?.Name,
-        Description = room.Description
+        Description = room.Description,
+        EquipmentIds = room.RoomEquipments?.Select(re => re.EquipmentId).ToList() ?? new(),
+        EquipmentNames = room.RoomEquipments?.Select(re => re.Equipment.Name).ToList() ?? new()
     };
 }
