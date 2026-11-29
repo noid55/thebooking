@@ -43,22 +43,29 @@ npm run frontend
 ```
 Da er loggene fra API og frontend lettere å skille når man feilsøker.
 
+## Testbrukere
+| Brukernavn (e-post) | Passord |
+|---|---|
+| `student1@oslomet.no` | `Student123!` |
+| `student2@oslomet.no` | `Student123!` |
+
+Logg inn med e-posten som brukernavn. Brukerne ligger i API-ets egen database (`api/Booking.db`) og er ikke de samme som i Subapp 1, og admin-kontoen fra Subapp 1 finnes ikke her. Det er ingen roller i API-et ennå. Nye brukere kan registreres med `POST /api/auth/register`.
+
 ## Hvordan delene henger sammen
 - **React → API:** `.env.development` setter `VITE_API_URL=http://localhost:5234`. `src/services/roomService.ts` bruker denne til å bygge URL-ene (f.eks. `/api/roomapi/roomlist`).
 - **CORS:** Frontend (port 4000) og API (port 5234) er ulike *origins*. `Program.cs` i `api/` har en CORS-policy som tillater `localhost`, ellers ville nettleseren blokkert kallene.
-- **API → database:** Ved oppstart kjører `Program.cs` `db.Database.Migrate()` mot `api/Booking.db` og `DBInit.Seed` legger inn testdata (bygg, utstyr, rom og romutstyr) hvis tabellene er tomme. Bookinger seedes ikke ennå, fordi `Booking.UserId` peker på brukere i `AspNetUsers`, og Identity er ikke satt opp i API-et før JWT-autentiseringen er på plass. Man trenger altså ikke kjøre `dotnet ef database update` manuelt.
+- **API → database:** Ved oppstart kjører `Program.cs` `db.Database.Migrate()` mot `api/Booking.db` og `DBInit.Seed` legger inn testdata hvis tabellene er tomme: 5 bygg (P32–P52), 4 typer utstyr, 7 grupperom med utstyr, og testbrukerne (se over). Brukerne lages med `UserManager.CreateAsync`, som hasher passordet, slik at `AuthController.Login` kan sjekke det. Bookinger seedes ikke ennå. Man trenger altså ikke kjøre `dotnet ef database update` manuelt.
 
 ## Datalaget
 `Models/`, `DAL/` og `Services/` er kopiert fra Subapp 1 (`src/thebooking`) og må holdes i synk manuelt. Bevisste forskjeller:
 - Ingen lazy loading i `BookingDbContext`. Repositoriene henter relaterte data med `.Include()` (eager loading), f.eks. `RoomRepository.GetAll()`.
 - `DBInit` seeder ikke bookinger ennå (se over).
 
-Nye migrasjoner lages med `dotnons add <Navnet ef migrati>` i `subapp2/api` (krever `dotnet tool install --global dotnet-ef`).
-- **API → database:** Ved oppstart kjører `Program.cs` `db.Database.Migrate()` mot `api/Booking.db`. Deretter legger `DAL/DBInit.cs` inn testdata hvis tabellene er tomme: 5 bygg (P32–P52), 4 typer utstyr og 7 grupperom med utstyr. Man trenger altså ikke kjøre `dotnet ef database update` manuelt.
+Nye migrasjoner lages med `dotnet ef migrations add <Navnet>` i `subapp2/api` (krever `dotnet tool install --global dotnet-ef`).
 - **Datalaget (DAL):** Controllerne bruker repositories (`DAL/I*Repository.cs`) i stedet for `BookingDbContext` direkte. De registreres i `Program.cs`. Domenereglene for booking ligger i `Services/BookingService.cs`.
 
 ### Etter at du har hentet nye endringer: slett gammel database
-Migrasjonene ble samlet til én ny `InitialCreate` da datalaget ble lagt inn. Har du en `Booking.db` fra før, må den slettes før API-et startes, ellers krasjer det med `table "..." already exists`:
+Migrasjonene ble samlet til én ny `InitialCreate` da datalaget ble lagt inn. Har du en `Booking.db` fra før, må den slettes før API-et startes, ellers krasjer det med `table "..." already exists` (eller testbrukerne mangler og bare den gamle `apitest`-brukeren uten passord finnes):
 ```
 cd subapp2/api
 rm Booking.db*
