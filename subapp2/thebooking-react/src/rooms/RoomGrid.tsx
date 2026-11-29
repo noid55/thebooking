@@ -25,15 +25,13 @@ export default function RoomGrid({ rooms, onRoomDeleted }: RoomGridProps) {
                       }}
                     />
                 </Link>
-
-                <Card.Title>
-                  <Link to={`/roomdetails/${room.roomId}`} className="text-decoration-none">
-                      {room.name}
-                  </Link>
-                </Card.Title>
-
+                  
                 <Card.Body className="d-flex flex-column">
-                  <Card.Title>{room.name}</Card.Title>
+                    <Card.Title>
+                        <Link to={`/roomdetails/${room.roomId}`} className="text-decoration-none">
+                            {room.name}
+                        </Link>
+                    </Card.Title>
 
                   <Card.Text>
                     <strong>Building:</strong> {room.buildingName}
