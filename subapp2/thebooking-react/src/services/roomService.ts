@@ -26,7 +26,6 @@ export async function updateRoom(room: Room): Promise<Room> {
     });
     if (!response.ok) {
       throw new Error(await readErrorMessage(response));
-      //throw new Error(`Failed to update room (status ${response.status})`);
     }
     return response.json();
 }
@@ -43,18 +42,21 @@ export async function createRoom(newRoom: Room): Promise<Room> {
   return response.json();
 }
 
-// ASP.NET returns validation errors as { errors: { Field: ["message"] } }
+// Reads the error message from the API. Validation errors come as JSON
+// ({ errors: { Field: ["message"] } }), while e.g. Conflict("...") and
+// NotFound("...") come as plain text, so we read the body as text first.
 async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    const body = await response.json();
-    if (body?.errors) {
-      return Object.values<string[]>(body.errors).flat().join(' ');
+    const text = await response.text();
+    try {
+        const body = JSON.parse(text);
+        if (body?.errors) {
+            return Object.values<string[]>(body.errors).flat().join(' ');
+        }
+    } catch {
+        // not JSON: the plain-text message is the error
+        if (text) return text;
     }
-    if (typeof body === 'string') return body;
-  } catch {
-    // not JSON: use the generic message
-  }
-  return `Failed to create room (status ${response.status})`;
+    return `Request failed (status ${response.status})`;
 }
 
 export async function deleteRoom(roomId: number): Promise<void> {
@@ -62,6 +64,6 @@ export async function deleteRoom(roomId: number): Promise<void> {
     method: `DELETE`, 
   });
   if (!response.ok) {
-    throw new Error (`Failed to delete room (status ${response.status})`);
+      throw new Error(await readErrorMessage(response));
   }
 }

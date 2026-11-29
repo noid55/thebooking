@@ -30,7 +30,7 @@ export default function RoomListPage() {
 
   const queryClient = useQueryClient();
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useMutation<void, Error, number>({
     mutationFn: deleteRoom,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
@@ -89,6 +89,12 @@ export default function RoomListPage() {
             </Link>
           </div>
         </div>
+
+        {deleteMutation.error && (
+            <Alert variant="danger" dismissible onClose={() => deleteMutation.reset()}>
+              {deleteMutation.error.message}
+            </Alert>
+        )}
 
         {isLoading ? (
             <div className="text-center py-4">
