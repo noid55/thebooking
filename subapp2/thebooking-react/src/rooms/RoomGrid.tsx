@@ -1,13 +1,7 @@
 import { Button, Card, Col, Row } from 'react-bootstrap';
 import { Room } from '../types/room';
 import { Link } from 'react-router-dom';
-
-const roomImages = [
-  '/images/room1.jpg',
-  '/images/room2.avif',
-  '/images/room3.webp',
-  '/images/room4.webp',
-];
+import { getRoomImage } from '../shared/roomImage';
 
 interface RoomGridProps {
   rooms: Room[];
@@ -17,18 +11,26 @@ interface RoomGridProps {
 export default function RoomGrid({ rooms, onRoomDeleted }: RoomGridProps) {
   return (
       <Row>
-        {rooms.map((room, index) => (
+        {rooms.map((room) => (
             <Col md={4} key={room.roomId} className="mb-3">
               <Card className="h-100">
-                <Card.Img
-                    variant="top"
-                    src={roomImages[index % roomImages.length]}
-                    alt={`Room ${room.name}`}
-                    style={{
-                      height: '200px',
-                      objectFit: 'cover',
-                    }}
-                />
+                <Link to={`/roomdetails/${room.roomId}`}>
+                  <Card.Img
+                      variant="top"
+                      src={getRoomImage(room.roomId!)}
+                      alt={`Room ${room.name}`}
+                      style={{
+                          height: '200px',
+                          objectFit: 'cover',
+                      }}
+                    />
+                </Link>
+
+                <Card.Title>
+                  <Link to={`/roomdetails/${room.roomId}`} className="text-decoration-none">
+                      {room.name}
+                  </Link>
+                </Card.Title>
 
                 <Card.Body className="d-flex flex-column">
                   <Card.Title>{room.name}</Card.Title>
