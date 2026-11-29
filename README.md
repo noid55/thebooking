@@ -106,7 +106,6 @@ subapp2/
         ├── types/              TypeScript-typer (Booking, Room, Building, ...)
         └── shared/             Felles komponenter (NavMenu)
 ```
-Subapp 2 har ingen `Views/`, `ViewModels/` eller `Data/` (roller og admin), siden grensesnittet er React og API-et ikke har roller ennå.
 
 ## Vanlige feil
 - **`table "Rooms" already exists`, `no such table`, `FOREIGN KEY constraint failed` eller rare testdata** etter `git pull` eller bytte av branch: den lokale databasen er laget av en annen versjon av koden. Stopp appen og slett den, så lages en ny ved neste oppstart:
