@@ -1,9 +1,12 @@
 import { Room } from '../types/room';
+import { getAuthHeaders } from '../auth/AuthService';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5234';
 
 export async function getRooms(): Promise<Room[]> {
-  const response = await fetch(`${API_URL}/api/roomapi/roomlist`);
+  const response = await fetch(`${API_URL}/api/roomapi/roomlist`, {
+    headers: getAuthHeaders(),
+  });
   if (!response.ok) {
     throw new Error(`Fetch failed with status ${response.status}`);
   }
@@ -11,7 +14,9 @@ export async function getRooms(): Promise<Room[]> {
 }
 
 export async function fetchRoom(roomId: string): Promise<Room> {
-    const response = await fetch(`${API_URL}/api/roomapi/${roomId}`);
+    const response = await fetch(`${API_URL}/api/roomapi/${roomId}`, {
+        headers: getAuthHeaders(),
+    });
     if (!response.ok) {
         throw new Error('Failed to fetch room data');
     }
@@ -21,7 +26,7 @@ export async function fetchRoom(roomId: string): Promise<Room> {
 export async function updateRoom(room: Room): Promise<Room> {
     const response = await fetch(`${API_URL}/api/roomapi/update/${room.roomId}`, {
       method: 'PUT',
-      headers: {'Content-Type': 'application/json',},
+      headers: getAuthHeaders(),
       body: JSON.stringify(room),
     });
     if (!response.ok) {
@@ -33,7 +38,7 @@ export async function updateRoom(room: Room): Promise<Room> {
 export async function createRoom(newRoom: Room): Promise<Room> {
   const response = await fetch(`${API_URL}/api/roomapi/create`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify(newRoom),
   });
   if (!response.ok) {
@@ -61,7 +66,8 @@ async function readErrorMessage(response: Response): Promise<string> {
 
 export async function deleteRoom(roomId: number): Promise<void> {
   const response = await fetch(`${API_URL}/api/roomapi/delete/${roomId}`, {
-    method: `DELETE`, 
+    method: 'DELETE',
+    headers: getAuthHeaders(),
   });
   if (!response.ok) {
       throw new Error(await readErrorMessage(response));

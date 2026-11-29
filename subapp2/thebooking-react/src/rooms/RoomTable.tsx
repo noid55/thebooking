@@ -12,7 +12,7 @@ const roomImages = [
 
 interface RoomTableProps {
   rooms: Room[];
-  onRoomDeleted: (roomId: number) => void;
+  onRoomDeleted?: (roomId: number) => void;
 }
 
 export default function RoomTable({ rooms, onRoomDeleted }: RoomTableProps) {
@@ -53,7 +53,7 @@ export default function RoomTable({ rooms, onRoomDeleted }: RoomTableProps) {
             <th>Capacity</th>
             {showDescriptions && <th>Description</th>}
             {showImages && <th>Image</th>}
-            <th>Actions</th>
+            {onRoomDeleted && <th>Actions</th>}
           </tr>
           </thead>
 
@@ -74,15 +74,17 @@ export default function RoomTable({ rooms, onRoomDeleted }: RoomTableProps) {
                             objectFit: 'cover',
                           }}/>
                     </td>)}
-                  <td className="text-center">
-                    <Link to={`/rooms/${room.roomId}`}>Update</Link>
-                    <Button 
-                        variant="link"
-                        className="text-danger"
-                        onClick={() => onRoomDeleted(room.roomId!)}>
-                      Delete
-                    </Button>
-                  </td>
+                    {onRoomDeleted && (
+                      <td className="text-center">
+                        <Link to={`/rooms/${room.roomId}`}>Update</Link>
+                        <Button
+                            variant="link"
+                            className="text-danger"
+                            onClick={() => onRoomDeleted(room.roomId!)}>
+                          Delete
+                        </Button>
+                      </td>
+                    )}
               </tr>))}
           </tbody>
         </Table>

@@ -4,8 +4,10 @@ import {Link} from 'react-router-dom';
 import {deleteEquipment, getEquipmentList} from '../services/equipmentService';
 import EquipmentTable from './EquipmentTable';
 import {Equipment} from '../types/equipment';
+import {useAuth} from '../auth/AuthContext';
 
 export default function EquipmentListPage() {
+    const {user} = useAuth();
     const {
         data: equipmentList = [],
         isLoading,
@@ -42,9 +44,11 @@ export default function EquipmentListPage() {
                     {isFetching ? 'Loading...' : 'Refresh Equipment'}
                 </Button>
 
-                <Link to="/equipmentcreate" className="btn btn-primary btn-sm">
-                    Add New Equipment
-                </Link>
+                {user && (
+                    <Link to="/equipmentcreate" className="btn btn-primary btn-sm">
+                        Add New Equipment
+                    </Link>
+                )}
             </div>
 
             {deleteMutation.error && (
@@ -62,7 +66,7 @@ export default function EquipmentListPage() {
             ) : equipmentList.length === 0 ? (
                 <Alert variant="info">No equipment found.</Alert>
             ) : (
-                <EquipmentTable equipmentList={equipmentList} onEquipmentDeleted={handleEquipmentDeleted}/>
+                <EquipmentTable equipmentList={equipmentList} onEquipmentDeleted={user ? handleEquipmentDeleted : undefined}/>
             )}
         </div>
     );

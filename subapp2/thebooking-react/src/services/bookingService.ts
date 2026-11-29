@@ -1,9 +1,12 @@
 ﻿import {Booking} from '../types/booking';
+import { getAuthHeaders } from '../auth/AuthService';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5234';
 
 export async function getMyBookings(): Promise<Booking[]> {
-    const response = await fetch(`${API_URL}/api/bookingapi/mybookings`);
+    const response = await fetch(`${API_URL}/api/bookingapi/mybookings`, {
+        headers: getAuthHeaders(),
+    });
     if (!response.ok) {
         throw new Error(`Fetch failed with status ${response.status}`);
     }
@@ -21,7 +24,7 @@ export async function getBooking(bookingId: string): Promise<Booking> {
 export async function createBooking(newBooking: Booking): Promise<Booking> {
     const response = await fetch(`${API_URL}/api/bookingapi/create`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: getAuthHeaders(),
         body: JSON.stringify(newBooking),
     });
     if (!response.ok) {
@@ -33,7 +36,7 @@ export async function createBooking(newBooking: Booking): Promise<Booking> {
 export async function updateBooking(booking: Booking): Promise<Booking> {
     const response = await fetch(`${API_URL}/api/bookingapi/update/${booking.bookingId}`, {
         method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
+        headers: getAuthHeaders(),
         body: JSON.stringify(booking),
     });
     if (!response.ok) {
@@ -45,6 +48,7 @@ export async function updateBooking(booking: Booking): Promise<Booking> {
 export async function deleteBooking(bookingId: number): Promise<void> {
     const response = await fetch(`${API_URL}/api/bookingapi/delete/${bookingId}`, {
         method: 'DELETE',
+        headers: getAuthHeaders(),
     });
     if (!response.ok) {
         throw new Error(await readErrorMessage(response));
@@ -54,6 +58,7 @@ export async function deleteBooking(bookingId: number): Promise<void> {
 export async function cancelBooking(bookingId: number): Promise<Booking> {
     const response = await fetch(`${API_URL}/api/bookingapi/cancel/${bookingId}`, {
         method: 'PUT',
+        headers: getAuthHeaders(),
     });
     if (!response.ok) {
         throw new Error(await readErrorMessage(response));

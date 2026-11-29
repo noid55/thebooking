@@ -1,4 +1,5 @@
 ﻿import {Equipment} from '../types/equipment';
+import { getAuthHeaders } from '../auth/AuthService';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5234';
 
@@ -13,7 +14,7 @@ export async function getEquipmentList(): Promise<Equipment[]> {
 export async function createEquipment(newEquipment: Equipment): Promise<Equipment> {
     const response = await fetch(`${API_URL}/api/equipmentapi/create`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: getAuthHeaders(),
         body: JSON.stringify(newEquipment),
     });
     if (!response.ok) {
@@ -33,7 +34,7 @@ export async function getEquipment(equipmentId: string): Promise<Equipment> {
 export async function updateEquipment(equipment: Equipment): Promise<Equipment> {
     const response = await fetch(`${API_URL}/api/equipmentapi/update/${equipment.equipmentId}`, {
         method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
+        headers: getAuthHeaders(),
         body: JSON.stringify(equipment),
     });
     if (!response.ok) {
@@ -45,6 +46,7 @@ export async function updateEquipment(equipment: Equipment): Promise<Equipment> 
 export async function deleteEquipment(equipmentId: number): Promise<void> {
     const response = await fetch(`${API_URL}/api/equipmentapi/delete/${equipmentId}`, {
         method: 'DELETE',
+        headers: getAuthHeaders(),
     });
     if (!response.ok) {
         throw new Error(await readErrorMessage(response));

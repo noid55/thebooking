@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using thebooking.DAL;
@@ -40,6 +41,7 @@ public class RoomAPIController : ControllerBase
         return Ok(dtos);
     }
 
+    [Authorize]
     [HttpPost("create")]
     public async Task<IActionResult> Create([FromBody] RoomDto roomDto)
     {
@@ -115,6 +117,7 @@ public class RoomAPIController : ControllerBase
         return Ok(ToDto(room));
     }
 
+    [Authorize]
     [HttpPut("update/{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] RoomDto roomDto)
     {
@@ -171,6 +174,7 @@ public class RoomAPIController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpDelete("delete/{id}")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {

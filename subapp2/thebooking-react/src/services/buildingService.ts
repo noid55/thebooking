@@ -1,4 +1,5 @@
 ﻿import {Building} from '../types/building';
+import { getAuthHeaders } from '../auth/AuthService';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5234';
 
@@ -14,7 +15,7 @@ export async function getBuildings(): Promise<Building[]> {
 export async function createBuilding(newBuilding: Building): Promise<Building> {
     const response = await fetch(`${API_URL}/api/buildingapi/create`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: getAuthHeaders(),
         body: JSON.stringify(newBuilding),
     });
     if (!response.ok) {
@@ -34,7 +35,7 @@ export async function getBuilding(buildingId: string): Promise<Building> {
 export async function updateBuilding(building: Building): Promise<Building> {
     const response = await fetch(`${API_URL}/api/buildingapi/update/${building.buildingId}`, {
         method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
+        headers: getAuthHeaders(),
         body: JSON.stringify(building),
     });
     if (!response.ok) {
@@ -46,6 +47,7 @@ export async function updateBuilding(building: Building): Promise<Building> {
 export async function deleteBuilding(buildingId: number): Promise<void> {
     const response = await fetch(`${API_URL}/api/buildingapi/delete/${buildingId}`, {
         method: 'DELETE',
+        headers: getAuthHeaders(),
     });
     if (!response.ok) {
         throw new Error(await readErrorMessage(response));
