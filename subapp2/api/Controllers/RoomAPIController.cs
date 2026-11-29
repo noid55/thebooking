@@ -117,6 +117,7 @@ public class RoomAPIController : ControllerBase
         return Ok(ToDto(room));
     }
 
+    [Authorize]
     [HttpPut("update/{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] RoomDto roomDto)
     {
@@ -173,6 +174,7 @@ public class RoomAPIController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpDelete("delete/{id}")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {

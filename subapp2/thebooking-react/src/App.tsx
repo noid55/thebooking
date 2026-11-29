@@ -16,6 +16,10 @@ import MyBookingsPage from './bookings/MyBookingsPage'
 import BookingCreatePage from './bookings/BookingCreatePage'
 import BookingUpdatePage from './bookings/BookingUpdatePage'
 import NavMenu from './shared/NavMenu'
+import {AuthProvider} from './auth/AuthContext'
+import ProtectedRoute from './auth/ProtectedRoute'
+import LoginPage from './auth/LoginPage'
+import RegisterPage from './auth/RegisterPage'
 import './App.css'
 
 const queryClient = new QueryClient() // creates the single instance
@@ -24,30 +28,40 @@ const queryClient = new QueryClient() // creates the single instance
 export default function App() {
     return (
         <QueryClientProvider client={queryClient}>
-            <Router>
-                <Container>
-                    <NavMenu/>
-                    <Routes>
-                        <Route path="/" element={<HomePage/>}/>
-                        <Route path="/rooms" element={<RoomListPage/>}/>
-                        <Route path="/roomcreate" element={<RoomCreatePage/>}/>
-                        <Route path="/rooms/:roomId" element={<RoomUpdatePage/>}/>
-                        <Route path="/buildings" element={<BuildingListPage/>}/>
-                        <Route path="/buildingcreate" element={<BuildingCreatePage/>}/>
-                        <Route path="/buildingupdate/:buildingId" element={<BuildingUpdatePage/>}/>
-                        <Route path="/equipment" element={<EquipmentListPage/>}/>
-                        <Route path="/equipmentcreate" element={<EquipmentCreatePage/>}/>
-                        <Route path="/equipmentupdate/:equipmentId" element={<EquipmentUpdatePage/>}/>
-                        <Route path="/mybookings" element={<MyBookingsPage/>}/>
-                        <Route path="/bookingcreate" element={<BookingCreatePage/>}/>
-                        <Route path="/bookingupdate/:bookingId" element={<BookingUpdatePage/>}/>
-                        <Route path="*" element={<Navigate to="/" replace/>}/>
-                    </Routes>
-                    <footer className="text-center text-muted my-4">
-                        <p>Email: Booking.no · Tel: +47 123 456 78</p>
-                    </footer>
-                </Container>
-            </Router>
+            <AuthProvider>
+                <Router>
+                    <Container>
+                        <NavMenu/>
+                        <Routes>
+                            {/* Public: anyone can see these */}
+                            <Route path="/" element={<HomePage/>}/>
+                            <Route path="/rooms" element={<RoomListPage/>}/>
+                            <Route path="/buildings" element={<BuildingListPage/>}/>
+                            <Route path="/equipment" element={<EquipmentListPage/>}/>
+                            <Route path="/login" element={<LoginPage/>}/>
+                            <Route path="/register" element={<RegisterPage/>}/>
+
+                            {/* Protected: only for logged-in users, others are sent to /login */}
+                            <Route element={<ProtectedRoute/>}>
+                                <Route path="/roomcreate" element={<RoomCreatePage/>}/>
+                                <Route path="/rooms/:roomId" element={<RoomUpdatePage/>}/>
+                                <Route path="/buildingcreate" element={<BuildingCreatePage/>}/>
+                                <Route path="/buildingupdate/:buildingId" element={<BuildingUpdatePage/>}/>
+                                <Route path="/equipmentcreate" element={<EquipmentCreatePage/>}/>
+                                <Route path="/equipmentupdate/:equipmentId" element={<EquipmentUpdatePage/>}/>
+                                <Route path="/mybookings" element={<MyBookingsPage/>}/>
+                                <Route path="/bookingcreate" element={<BookingCreatePage/>}/>
+                                <Route path="/bookingupdate/:bookingId" element={<BookingUpdatePage/>}/>
+                            </Route>
+
+                            <Route path="*" element={<Navigate to="/" replace/>}/>
+                        </Routes>
+                        <footer className="text-center text-muted my-4">
+                            <p>Email: Booking.no · Tel: +47 123 456 78</p>
+                        </footer>
+                    </Container>
+                </Router>
+            </AuthProvider>
             <ReactQueryDevtools initialIsOpen={false}/>
         </QueryClientProvider>
     )

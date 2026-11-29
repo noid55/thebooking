@@ -11,7 +11,7 @@ const roomImages = [
 
 interface RoomGridProps {
   rooms: Room[];
-  onRoomDeleted: (roomId: number) => void;
+  onRoomDeleted?: (roomId: number) => void;
 }
 
 export default function RoomGrid({ rooms, onRoomDeleted }: RoomGridProps) {
@@ -40,14 +40,16 @@ export default function RoomGrid({ rooms, onRoomDeleted }: RoomGridProps) {
                     <br />
                     <strong>Description:</strong> {room.description}
                   </Card.Text>
-                  <div className="mt-auto d-flex justify-content-center gap-2">
-                    <Link to={`/rooms/${room.roomId}`} className="btn btn-primary mt-3">Update</Link>
-                    <Button
-                        variant="danger"
-                        onClick={() => onRoomDeleted(room.roomId!)}>
-                      Delete
-                    </Button>
-                  </div>
+                  {onRoomDeleted && (
+                    <div className="mt-auto d-flex justify-content-center gap-2">
+                      <Link to={`/rooms/${room.roomId}`} className="btn btn-primary mt-3">Update</Link>
+                      <Button
+                          variant="danger"
+                          onClick={() => onRoomDeleted(room.roomId!)}>
+                        Delete
+                      </Button>
+                    </div>
+                  )}
                 </Card.Body>
               </Card>
             </Col>

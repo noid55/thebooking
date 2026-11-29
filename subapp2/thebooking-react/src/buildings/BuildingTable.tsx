@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 interface BuildingTableProps {
     buildings: Building[];
-    onBuildingDeleted: (buildingId: number) => void;
+    onBuildingDeleted?: (buildingId: number) => void;
 }
 
 export default function BuildingTable({ buildings, onBuildingDeleted }: BuildingTableProps) {
@@ -14,7 +14,7 @@ export default function BuildingTable({ buildings, onBuildingDeleted }: Building
             <tr>
                 <th>Name</th>
                 <th>Address</th>
-                <th>Actions</th>
+                {onBuildingDeleted && <th>Actions</th>}
             </tr>
             </thead>
             <tbody>
@@ -22,16 +22,18 @@ export default function BuildingTable({ buildings, onBuildingDeleted }: Building
                 <tr key={building.buildingId}>
                     <td>{building.name}</td>
                     <td>{building.address ?? '–'}</td>
-                    <td className="text-center">
-                        <Link to={`/buildingupdate/${building.buildingId}`}>Update</Link>
-                        <Button
-                            onClick={() => onBuildingDeleted(building.buildingId!)}
-                            variant="link"
-                            className="text-danger"
-                        >
-                            Delete
-                        </Button>
-                    </td>
+                    {onBuildingDeleted && (
+                        <td className="text-center">
+                            <Link to={`/buildingupdate/${building.buildingId}`}>Update</Link>
+                            <Button
+                                onClick={() => onBuildingDeleted(building.buildingId!)}
+                                variant="link"
+                                className="text-danger"
+                            >
+                                Delete
+                            </Button>
+                        </td>
+                    )}
                     
                 </tr>
             ))}

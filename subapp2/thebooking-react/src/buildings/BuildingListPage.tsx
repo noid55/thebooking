@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import { deleteBuilding, getBuildings } from '../services/buildingService';
 import BuildingTable from './BuildingTable';
 import { Building } from '../types/building';
+import { useAuth } from '../auth/AuthContext';
 
 export default function BuildingListPage() {
+    const { user } = useAuth();
     const {
         data: buildings = [],
         isLoading,
@@ -48,9 +50,11 @@ export default function BuildingListPage() {
                     {isFetching ? 'Loading...' : 'Refresh Buildings'}
                 </Button>
 
-                <Link to="/buildingcreate" className="btn btn-primary btn-sm">
-                    Add New Building
-                </Link>
+                {user && (
+                    <Link to="/buildingcreate" className="btn btn-primary btn-sm">
+                        Add New Building
+                    </Link>
+                )}
             </div>
 
             {deleteMutation.error && (
@@ -68,7 +72,7 @@ export default function BuildingListPage() {
             ) : buildings.length === 0 ? (
                 <Alert variant="info">No buildings found.</Alert>
             ) : (
-                <BuildingTable buildings={buildings} onBuildingDeleted={handleBuildingDeleted} />
+                <BuildingTable buildings={buildings} onBuildingDeleted={user ? handleBuildingDeleted : undefined} />
             )}
         </div>
     );

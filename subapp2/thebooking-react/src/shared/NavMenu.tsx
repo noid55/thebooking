@@ -1,7 +1,11 @@
 import { Link, NavLink } from 'react-router-dom';
 import { Nav, Navbar } from 'react-bootstrap';
+import { useAuth } from '../auth/AuthContext';
+import AuthSection from '../auth/AuthSection';
 
 export default function NavMenu() {
+    const { user } = useAuth();
+
     return (
         <Navbar expand="lg">
             <Navbar.Brand as={Link} to="/">TheBooking</Navbar.Brand>
@@ -12,8 +16,10 @@ export default function NavMenu() {
                     <Nav.Link as={NavLink} to="/rooms">Rooms</Nav.Link>
                     <Nav.Link as={NavLink} to="/buildings">Buildings</Nav.Link>
                     <Nav.Link as={NavLink} to="/equipment">Equipment</Nav.Link>
-                    <Nav.Link as={NavLink} to="/mybookings">My bookings</Nav.Link>
+                    {/* My bookings only makes sense for a logged-in user */}
+                    {user && <Nav.Link as={NavLink} to="/mybookings">My bookings</Nav.Link>}
                 </Nav>
+                <AuthSection />
             </Navbar.Collapse>
         </Navbar>
     );

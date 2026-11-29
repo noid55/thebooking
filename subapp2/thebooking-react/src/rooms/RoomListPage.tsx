@@ -6,8 +6,10 @@ import RoomGrid from './RoomGrid';
 import { Room } from '../types/room';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteRoom, getRooms } from '../services/roomService';
+import { useAuth } from '../auth/AuthContext';
 
 export default function RoomListPage() {
+  const { user } = useAuth();
   const [showTable, setShowTable] = useState<boolean>(() => {
     const savedViewMode = localStorage.getItem('roomViewMode');
     return savedViewMode !== 'grid';
@@ -84,9 +86,11 @@ export default function RoomListPage() {
               {showTable ? 'Show Grid' : 'Show Table'}
             </Button>
 
-            <Link to="/roomcreate" className="btn btn-primary btn-sm">
-              Add New Room
-            </Link>
+            {user && (
+              <Link to="/roomcreate" className="btn btn-primary btn-sm">
+                Add New Room
+              </Link>
+            )}
           </div>
         </div>
 
@@ -109,9 +113,9 @@ export default function RoomListPage() {
               No rooms found.
             </Alert>
         ) : showTable ? (
-            <RoomTable rooms={filteredRooms} onRoomDeleted={handleRoomDeleted} />
+            <RoomTable rooms={filteredRooms} onRoomDeleted={user ? handleRoomDeleted : undefined} />
         ) : (
-            <RoomGrid rooms={filteredRooms} onRoomDeleted={handleRoomDeleted} />
+            <RoomGrid rooms={filteredRooms} onRoomDeleted={user ? handleRoomDeleted : undefined} />
         )}
       </div>
   );
