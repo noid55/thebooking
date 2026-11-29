@@ -12,15 +12,18 @@ public class RoomAPIController : ControllerBase
 {
     private readonly IRoomRepository _roomRepository;
     private readonly IBuildingRepository _buildingRepository;
+    private readonly IEquipmentRepository _equipmentRepository;   // used to check equipment IDs
     private readonly ILogger<RoomAPIController> _logger;
 
-    // Repositoriene kommer inn via dependency injection (registrert i Program.cs)
+    // The repositories come in through dependency injection (registered in Program.cs)
     public RoomAPIController(IRoomRepository roomRepository,
-                             IBuildingRepository buildingRepository,
-                             ILogger<RoomAPIController> logger)
+        IBuildingRepository buildingRepository,
+        IEquipmentRepository equipmentRepository,
+        ILogger<RoomAPIController> logger)
     {
         _roomRepository = roomRepository;
         _buildingRepository = buildingRepository;
+        _equipmentRepository = equipmentRepository;
         _logger = logger;
     }
 
@@ -40,12 +43,18 @@ public class RoomAPIController : ControllerBase
             return BadRequest("Room data is missing.");
         }
 
+        // Distinct avoids breaking the unique index on (RoomId, EquipmentId). null = no equipment
+        var equipmentIds = roomDto.EquipmentIds?.Distinct().ToList() ?? new List<int>();
+
         var room = new Room
         {
             Name = roomDto.Name,
             Capacity = roomDto.Capacity,
-            BuildingId = roomDto.BuildingId,   // bare fremmednøkkelen, ikke Building-objektet
-            Description = roomDto.Description
+            BuildingId = roomDto.BuildingId,   // only the foreign key, not the Building object
+            Description = roomDto.Description,
+            // N:M: the join rows are attached to the new room. EF Core inserts the room first and
+            // fills in RoomId on these rows itself, all in the same SaveChanges
+            RoomEquipments = equipmentIds.Select(id => new RoomEquipment { EquipmentId = id }).ToList()
         };
 
         if (!TryValidateModel(room))
@@ -67,13 +76,17 @@ public class RoomAPIController : ControllerBase
             ModelState.AddModelError(nameof(RoomDto.Name), "A room with this name already exists in this building.");
             return ValidationProblem(ModelState);
         }
+        
+        // Every equipment ID must exist before anything is saved (finding 1)
+        if (!await EquipmentIdsExist(equipmentIds))
+        {
+            return ValidationProblem(ModelState);
+        }
 
         try
         {
+            // The room and its RoomEquipment rows are inserted in ONE SaveChanges, so it's all or nothing
             await _roomRepository.Create(room);
-
-            // The join rows need the new RoomId, so they're added after the room is saved
-            await _roomRepository.UpdateEquipment(room.RoomId, roomDto.EquipmentIds.Distinct().ToList());
 
             var createdRoom = await _roomRepository.GetRoomById(room.RoomId);
             return StatusCode(201, ToDto(createdRoom!));
@@ -142,6 +155,14 @@ public class RoomAPIController : ControllerBase
             ModelState.AddModelError(nameof(RoomDto.Name), "A room with this name already exists in this building.");
             return ValidationProblem(ModelState);
         }
+        
+        
+        // ...and every equipment ID must exist. null skips the check, because the equipment isn't changed
+        var equipmentIds = roomDto.EquipmentIds?.Distinct().ToList();
+        if (equipmentIds != null && !await EquipmentIdsExist(equipmentIds))
+        {
+            return ValidationProblem(ModelState);
+        }
 
         try
         {
@@ -149,8 +170,11 @@ public class RoomAPIController : ControllerBase
             existingRoom.Building = building;
             await _roomRepository.Update(existingRoom);
 
-            // N:M: removes unchecked equipment and adds new ones (Distinct avoids breaking the unique index)
-            await _roomRepository.UpdateEquipment(id, roomDto.EquipmentIds.Distinct().ToList());
+            // N:M: only when the client sent a list. null means "leave the equipment as it is" (finding 3)
+            if (equipmentIds != null)
+            {
+                await _roomRepository.UpdateEquipment(id, equipmentIds);
+            }
 
             // Fetch again so the DTO gets the updated equipment list including names
             var updatedRoom = await _roomRepository.GetRoomById(id);
@@ -188,6 +212,26 @@ public class RoomAPIController : ControllerBase
             _logger.LogError(ex, "[RoomAPIController] Failed to delete room with ID {RoomId}.", id);
             return StatusCode(500, "An error occurred while deleting the room.");
         }
+    }
+    
+    // Checks that every equipment ID exists. If not, adds a field error to ModelState and returns false.
+    // Called BEFORE anything is saved, so a bad ID can never leave a room half-saved.
+    private async Task<bool> EquipmentIdsExist(List<int> equipmentIds)
+    {
+        if (equipmentIds.Count == 0)
+        {
+            return true;
+        }
+
+        var missingIds = await _equipmentRepository.GetMissingIds(equipmentIds);
+        if (missingIds.Count == 0)
+        {
+            return true;
+        }
+
+        ModelState.AddModelError(nameof(RoomDto.EquipmentIds),
+            $"Unknown equipment ID(s): {string.Join(", ", missingIds)}.");
+        return false;
     }
 
     private static RoomDto ToDto(Room room) => new RoomDto

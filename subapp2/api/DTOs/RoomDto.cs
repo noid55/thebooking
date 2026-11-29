@@ -11,6 +11,7 @@ public class RoomDto
     public string? Description { get; set; }
     
     // N:M Room <-> Equipment (join entity RoomEquipment). In and out: the IDs of the room's equipment
-    public List<int> EquipmentIds { get; set; } = new();
+    // null = "don't change the equipment" (update) / "no equipment" (create). [] = remove all
+    public List<int>? EquipmentIds { get; set; }
     public List<string> EquipmentNames { get; set; } = new();  // out only: so React can show the names
 }
