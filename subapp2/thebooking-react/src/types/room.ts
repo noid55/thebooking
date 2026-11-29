@@ -5,4 +5,6 @@ export interface Room {
     buildingId: number
     buildingName?: string | null
     description?: string | null
+    equipmentNames?: string[]
+    equipmentIds?: number[]
 }

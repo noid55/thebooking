@@ -81,6 +81,7 @@ public class RoomAPIController : ControllerBase
         try
         {
             await _roomRepository.Create(room);
+            await _roomRepository.UpdateEquipment(room.RoomId, roomDto.EquipmentIds);
 
             var createdRoom = new RoomDto
             {
@@ -89,7 +90,8 @@ public class RoomAPIController : ControllerBase
                 Capacity = room.Capacity,
                 BuildingId = room.BuildingId,
                 BuildingName = building.Name,
-                Description = room.Description
+                Description = room.Description,
+                EquipmentIds = roomDto.EquipmentIds
             };
 
             return StatusCode(201, createdRoom);
@@ -165,7 +167,11 @@ public class RoomAPIController : ControllerBase
             // Keep the navigation in sync with the new BuildingId (also gives the DTO the right BuildingName)
             existingRoom.Building = building;
             await _roomRepository.Update(existingRoom);
-            return Ok(ToDto(existingRoom));
+            await _roomRepository.UpdateEquipment(id, roomDto.EquipmentIds);
+
+            // Fetch the room again so the response shows the new equipment
+            var updatedRoom = await _roomRepository.GetRoomById(id);
+            return Ok(ToDto(updatedRoom!));
         }
         catch (Exception ex)
         {
@@ -209,6 +215,11 @@ public class RoomAPIController : ControllerBase
         Capacity = room.Capacity,
         BuildingId = room.BuildingId,
         BuildingName = room.Building?.Name,
-        Description = room.Description
+        Description = room.Description,
+        EquipmentNames = room.RoomEquipments?
+            .Select(re => re.Equipment.Name)
+            .OrderBy(name => name)
+            .ToList() ?? new(),
+        EquipmentIds = room.RoomEquipments?.Select(re => re.EquipmentId).ToList() ?? new()
     };
 }

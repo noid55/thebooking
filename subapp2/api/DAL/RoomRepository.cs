@@ -24,6 +24,7 @@ public class RoomRepository : IRoomRepository
     {
         return await _db.Rooms
             .Include(r => r.Building)
+            .Include(r => r.RoomEquipments!).ThenInclude(re => re.Equipment)
             .FirstOrDefaultAsync(r => r.RoomId == id);
     }
 

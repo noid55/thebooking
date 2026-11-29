@@ -3,6 +3,9 @@ import type {SyntheticEvent} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Alert, Button, Form} from 'react-bootstrap';
 import {Room} from '../types/room';
+import {useQuery} from '@tanstack/react-query';
+import {getEquipmentList} from '../services/equipmentService';
+import {Equipment} from '../types/equipment';
 
 interface RoomFormProps {
     onRoomChanged: (newRoom: Room) => Promise<unknown> | void;
@@ -14,6 +17,11 @@ interface RoomFormProps {
 
 export default function RoomForm({onRoomChanged, roomId, initialValues, error, submitting}: RoomFormProps) {
     const [name, setName] = useState<string>(initialValues?.name ?? '');
+    const [equipmentIds, setEquipmentIds] = useState<number[]>(initialValues?.equipmentIds ?? []);
+    const {data: equipmentList = []} = useQuery<Equipment[], Error>({
+        queryKey: ['equipment'],
+        queryFn: getEquipmentList,
+    });
     const [buildingId, setBuildingId] = useState<number>(initialValues?.buildingId ?? 0);
     const [capacity, setCapacity] = useState<number>(initialValues?.capacity ?? 1);
     const [description, setDescription] = useState<string>(initialValues?.description ?? '');
@@ -23,9 +31,17 @@ export default function RoomForm({onRoomChanged, roomId, initialValues, error, s
         navigate(-1);
     };
 
+    const toggleEquipment = (id: number) => {
+        setEquipmentIds(prev =>
+            prev.includes(id)
+                ? prev.filter(x => x !== id)   // already ticked → untick: keep every ID except this one
+                : [...prev, id]                // not ticked → tick: copy the list and add this ID
+        );
+    };
+
     const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const room: Room = {roomId, name, buildingId, capacity, description};
+        const room: Room = {roomId, name, buildingId, capacity, description, equipmentIds};
         await onRoomChanged(room);
     };
 
@@ -80,6 +96,20 @@ export default function RoomForm({onRoomChanged, roomId, initialValues, error, s
                     onChange={(e) => setDescription(e.target.value)}
                     maxLength={200}
                 />
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+                <Form.Label>Equipment</Form.Label>
+                    {equipmentList.map((eq) => (
+                        <Form.Check
+                            key={eq.equipmentId}
+                            type="checkbox"
+                            id={`equipment-${eq.equipmentId}`}
+                            label={eq.name}
+                            checked={equipmentIds.includes(eq.equipmentId!)}
+                            onChange={() => toggleEquipment(eq.equipmentId!)}
+                        />
+                    ))}
             </Form.Group>
 
             {error && <Alert variant="danger">{error}</Alert>}
