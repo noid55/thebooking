@@ -45,6 +45,7 @@ export default function RoomTable({ rooms, onRoomDeleted }: RoomTableProps) {
             <th>Name</th>
             <th>Building</th>
             <th>Capacity</th>
+            <th>Equipment</th>
             {showDescriptions && <th>Description</th>}
             {showImages && <th>Image</th>}
             {onRoomDeleted && <th>Actions</th>}
@@ -57,6 +58,7 @@ export default function RoomTable({ rooms, onRoomDeleted }: RoomTableProps) {
                 <td><Link to={`/roomdetails/${room.roomId}`}>{room.name}</Link></td>
                 <td>{room.buildingName}</td>
                 <td>{room.capacity}</td>
+                <td>{room.equipmentNames?.length ? room.equipmentNames.join(', ') : 'None'}</td>
                 {showDescriptions && (<td>{room.description}</td>)}
                 {showImages && (
                     <td><img 
