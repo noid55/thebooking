@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using thebooking.DAL;
 using thebooking.DTOs;
@@ -43,6 +44,7 @@ public class BuildingAPIController : ControllerBase
     }
 
 
+    [Authorize]
     [HttpPost("create")]
     public async Task<IActionResult> Create([FromBody] BuildingDto buildingDto)
     {
@@ -111,6 +113,7 @@ public class BuildingAPIController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("update/{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] BuildingDto buildingDto)
     {
@@ -156,6 +159,7 @@ public class BuildingAPIController : ControllerBase
         }
     }
     
+    [Authorize]
     [HttpDelete("delete/{id}")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {

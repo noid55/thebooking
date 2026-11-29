@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using thebooking.DAL;
 using thebooking.DTOs;
@@ -39,6 +40,7 @@ public class RoomAPIController : ControllerBase
         return Ok(dtos);
     }
 
+    [Authorize]
     [HttpPost("create")]
     public async Task<IActionResult> Create([FromBody] RoomDto roomDto)
     {

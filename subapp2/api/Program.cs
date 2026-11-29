@@ -4,6 +4,10 @@ using Scalar.AspNetCore;
 using thebooking.Services;
 using Serilog;
 using Serilog.Events;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 // Every run of the app gets its own log file, with date and time in the name
 var logFileName = $"Logs/app_{DateTime.Now:yyyyMMdd_HHmmss}.log";
@@ -32,6 +36,38 @@ builder.Services.AddSerilog((service, loggerConfiguration) =>
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<BookingDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("BookingDbContextConnection")));
+
+// ASP.NET Core Identity: gives us UserManager/SignInManager. Users are stored in AspNetUsers in Booking.db
+builder.Services.AddIdentity<IdentityUser, IdentityRole>()
+    .AddEntityFrameworkStores<BookingDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddAuthorization();
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.SaveToken = true;
+        options.RequireHttpsMetadata = false; // Set to true in production
+        // Keep claim names exactly as written in the token,
+        // so "sub" (username) and NameIdentifier (user ID) don't get mixed up
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
+                builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT key not found in configuration.")))
+        };
+    });
 
 // Repository pattern (demo 6): connects each interface to the class that should be used (dependency injection).
 // Scoped = one instance per HTTP request, the same lifetime as the DbContext.
@@ -65,5 +101,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("CorsPolicy");
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.Run();
