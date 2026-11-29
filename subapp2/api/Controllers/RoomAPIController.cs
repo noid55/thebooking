@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using thebooking.DAL;
 using thebooking.DTOs;
 using thebooking.Models;
@@ -96,7 +97,114 @@ public class RoomAPIController : ControllerBase
             _logger.LogError(ex, "Failed to create room.");
             return StatusCode(500, "An error occurred while creating the room.");
         }
-        
-        
+
+
     }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetRoom(int id)
+    {
+        var room = await _roomRepository.GetRoomById(id);
+        if (room == null)
+        {
+            _logger.LogError("[RoomAPIController] Room with ID {RoomId} not found.", id);
+            return NotFound($"Room with ID {id} not found.");
+        }
+
+        // Return a DTO, not the entity, so lazy loading doesn't pull in Bookings
+        return Ok(ToDto(room));
+    }
+
+    [HttpPut("update/{id}")]
+    public async Task<IActionResult> Update(int id, [FromBody] RoomDto roomDto)
+    {
+        if (roomDto == null)
+        {
+            return BadRequest("Room data is missing.");
+        }
+
+        //Find room in database
+        var existingRoom = await _roomRepository.GetRoomById(id);
+        if (existingRoom == null)
+        {
+            return NotFound("Room not found.");
+        }
+
+        //Update room properties
+        existingRoom.Name = roomDto.Name;
+        existingRoom.Capacity = roomDto.Capacity;
+        existingRoom.BuildingId = roomDto.BuildingId;
+        existingRoom.Description = roomDto.Description;
+
+        // Validation rules live on the Room entity, same as in Create
+        if (!TryValidateModel(existingRoom))
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        // Same checks as in Create: the building must exist...
+        var building = await _buildingRepository.GetBuildingById(existingRoom.BuildingId);
+        if (building == null)
+        {
+            ModelState.AddModelError(nameof(RoomDto.BuildingId), "The selected building does not exist.");
+            return ValidationProblem(ModelState);
+        }
+
+        // ...and no other room in that building can have the same name (this room itself is excluded)
+        if (await _roomRepository.NameExistsInBuilding(existingRoom.Name, existingRoom.BuildingId, id))
+        {
+            ModelState.AddModelError(nameof(RoomDto.Name), "A room with this name already exists in this building.");
+            return ValidationProblem(ModelState);
+        }
+
+        try
+        {
+            // Keep the navigation in sync with the new BuildingId (also gives the DTO the right BuildingName)
+            existingRoom.Building = building;
+            await _roomRepository.Update(existingRoom);
+            return Ok(ToDto(existingRoom));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[RoomAPIController] Failed to update room with ID {RoomId}.", id);
+            return StatusCode(500, "An error occurred while updating the room.");
+        }
+    }
+
+    [HttpDelete("delete/{id}")]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        try
+        {
+            bool deleted = await _roomRepository.Delete(id);
+            if (!deleted)
+            {
+                return NotFound($"Room with ID {id} not found.");
+            }
+
+            return NoContent();
+        }
+        catch (DbUpdateException ex)
+        {
+            // Booking -> Room uses DeleteBehavior.Restrict (BookingDbContext),
+            // so the database refuses to delete a room that still has bookings
+            _logger.LogWarning(ex, "[RoomAPIController] Room {RoomId} still has bookings and was not deleted.", id);
+            return Conflict("This room has bookings and can't be deleted.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[RoomAPIController] Failed to delete room with ID {RoomId}.", id);
+            return StatusCode(500, "An error occurred while deleting the room.");
+        }
+    }
+
+    private static RoomDto ToDto(Room room) => new RoomDto
+    {
+        RoomId = room.RoomId,
+        Name = room.Name,
+        Capacity = room.Capacity,
+        BuildingId = room.BuildingId,
+        BuildingName = room.Building?.Name,
+        Description = room.Description
+    };
 }

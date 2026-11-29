@@ -4,6 +4,7 @@ import {ReactQueryDevtools} from '@tanstack/react-query-devtools'
 import Container from 'react-bootstrap/Container'
 import HomePage from './home/HomePage'
 import RoomListPage from './rooms/RoomListPage'
+import RoomUpdatePage from './rooms/RoomUpdatePage'
 import RoomCreatePage from './rooms/RoomCreatePage'
 import BuildingListPage from './buildings/BuildingListPage'
 import BuildingCreatePage from './buildings/BuildingCreatePage'
@@ -30,6 +31,7 @@ export default function App() {
                         <Route path="/" element={<HomePage/>}/>
                         <Route path="/rooms" element={<RoomListPage/>}/>
                         <Route path="/roomcreate" element={<RoomCreatePage/>}/>
+                        <Route path="/rooms/:roomId" element={<RoomUpdatePage/>}/>
                         <Route path="/buildings" element={<BuildingListPage/>}/>
                         <Route path="/buildingcreate" element={<BuildingCreatePage/>}/>
                         <Route path="/buildingupdate/:buildingId" element={<BuildingUpdatePage/>}/>
