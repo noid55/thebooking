@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using thebooking.DAL;
 using thebooking.DTOs;
 using thebooking.Models;
@@ -23,9 +25,8 @@ public class BookingAPIController : ControllerBase
         _logger = logger;
     }
 
-    // Until JWT (#6) every request acts as the seeded test user.
-    // Later: read the user ID from the token instead.
-    private static string GetCurrentUserId() => DBInit.TestUserId;
+    // The logged-in user's ID, read from the JWT (the NameIdentifier claim set in AuthController.GenerateJwtToken)
+    private string GetCurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
     private static BookingDto ToDto(Booking b) => new BookingDto
     {
@@ -56,6 +57,7 @@ public class BookingAPIController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpGet("mybookings")]
     public async Task<IActionResult> MyBookings()
     {
@@ -91,6 +93,7 @@ public class BookingAPIController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPost("create")]
     public async Task<IActionResult> Create([FromBody] BookingDto bookingDto)
     {
@@ -142,6 +145,7 @@ public class BookingAPIController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("update/{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] BookingDto bookingDto)
     {
@@ -204,6 +208,7 @@ public class BookingAPIController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpDelete("delete/{id}")]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
@@ -243,6 +248,7 @@ public class BookingAPIController : ControllerBase
     // Cancelling keeps the booking (Status = Cancelled) instead of deleting it,
     // the same as BookingController.Cancel in Subapp 1. Participations and messages are kept,
     // and the time slot can be booked again, because the overlap checks ignore cancelled bookings.
+    [Authorize]
     [HttpPut("cancel/{id}")]
     public async Task<IActionResult> Cancel(int id)
     {

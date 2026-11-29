@@ -4,7 +4,7 @@ import {Equipment} from '../types/equipment';
 
 interface EquipmentTableProps {
     equipmentList: Equipment[];
-    onEquipmentDeleted: (equipmentId: number) => void;
+    onEquipmentDeleted?: (equipmentId: number) => void;
 }
 
 export default function EquipmentTable({equipmentList, onEquipmentDeleted}: EquipmentTableProps) {
@@ -13,23 +13,25 @@ export default function EquipmentTable({equipmentList, onEquipmentDeleted}: Equi
             <thead>
             <tr>
                 <th>Name</th>
-                <th>Actions</th>
+                {onEquipmentDeleted && <th>Actions</th>}
             </tr>
             </thead>
             <tbody>
             {equipmentList.map((equipment) => (
                 <tr key={equipment.equipmentId}>
                     <td>{equipment.name}</td>
-                    <td className="text-center">
-                        <Link to={`/equipmentupdate/${equipment.equipmentId}`}>Update</Link>
-                        <Button
-                            onClick={() => onEquipmentDeleted(equipment.equipmentId!)}
-                            variant="link"
-                            className="text-danger"
-                        >
-                            Delete
-                        </Button>
-                    </td>
+                    {onEquipmentDeleted && (
+                        <td className="text-center">
+                            <Link to={`/equipmentupdate/${equipment.equipmentId}`}>Update</Link>
+                            <Button
+                                onClick={() => onEquipmentDeleted(equipment.equipmentId!)}
+                                variant="link"
+                                className="text-danger"
+                            >
+                                Delete
+                            </Button>
+                        </td>
+                    )}
                 </tr>
             ))}
             </tbody>
