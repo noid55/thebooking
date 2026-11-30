@@ -53,10 +53,7 @@ public static class DBInit
             };
             context.AddRange(rooms);
             context.SaveChanges();
-        }
 
-        if (!context.RoomEquipments.Any())
-        {
             var roomEquipments = new List<RoomEquipment>
             {
                 new RoomEquipment { RoomId = 1, EquipmentId = 2 }, // 101: Whiteboard
@@ -72,8 +69,8 @@ public static class DBInit
             };
             context.AddRange(roomEquipments);
             context.SaveChanges();
-        }
         
+        }
         
         // Seed users via UserManager so passwords are hashed (needed for login)
         await CreateUserIfMissing(userManager, "student1@oslomet.no", "Student123!");
