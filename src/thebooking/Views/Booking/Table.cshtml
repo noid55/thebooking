@@ -4,6 +4,7 @@
 @inject UserManager<IdentityUser> UserManager
 
 @{
+    ViewData["Title"] = Model.CurrentViewName;
     var currentUserId = UserManager.GetUserId(User);
     var isAdmin = User.IsInRole("Admin");
 }

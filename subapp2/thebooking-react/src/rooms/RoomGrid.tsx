@@ -43,8 +43,8 @@ export default function RoomGrid({ rooms, onRoomDeleted }: RoomGridProps) {
                     <strong>Description:</strong> {room.description}
                   </Card.Text>
                   {onRoomDeleted && (
-                    <div className="mt-auto d-flex justify-content-center gap-2">
-                      <Link to={`/rooms/${room.roomId}`} className="btn btn-primary mt-3">Update</Link>
+                      <div className="mt-auto pt-3 d-flex justify-content-center gap-2">
+                      <Link to={`/rooms/${room.roomId}`} className="btn btn-primary">Update</Link>
                       <Button
                           variant="danger"
                           onClick={() => onRoomDeleted(room.roomId!)}>

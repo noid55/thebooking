@@ -23,7 +23,7 @@ export default function BookingTable({bookings, onBookingDeleted, onBookingCance
             <thead>
             <tr>
                 <th>Room</th>
-                <th>Course</th>
+                <th className="d-none d-md-table-cell">Course</th>
                 <th>Topic</th>
                 <th>Date</th>
                 <th>Time</th>
@@ -35,7 +35,7 @@ export default function BookingTable({bookings, onBookingDeleted, onBookingCance
             {bookings.map((booking) => (
                 <tr key={booking.bookingId}>
                     <td>{booking.roomName ?? '–'}</td>
-                    <td>{booking.course || '–'}</td>
+                    <td className="d-none d-md-table-cell">{booking.course || '–'}</td>
                     <td>{booking.topic}</td>
                     <td>{formatDate(booking.startTime)}</td>
                     <td>{formatTime(booking.startTime)}–{formatTime(booking.endTime)}</td>
@@ -45,19 +45,19 @@ export default function BookingTable({bookings, onBookingDeleted, onBookingCance
                         </Badge>{' '}
                         {booking.isOpen ? 'Open' : 'Private'}
                     </td>
-                    <td className="text-center">
+                    <td className="text-nowrap">
                         {canBeChanged(booking) && (
-                            <>
-                                <Link to={`/bookingupdate/${booking.bookingId}`}>Update</Link>
+                            <div className="d-flex flex-column flex-sm-row gap-2">
+                                <Link to={`/bookingupdate/${booking.bookingId}`} className="btn btn-primary btn-sm">Update</Link>
                                 <Button onClick={() => onBookingCancelled(booking.bookingId!)}
-                                        variant="link" className="text-secondary">
+                                        variant="outline-secondary" size="sm">
                                     Cancel
                                 </Button>
                                 <Button onClick={() => onBookingDeleted(booking.bookingId!)}
-                                        variant="link" className="text-danger">
+                                        variant="danger" size="sm">
                                     Delete
                                 </Button>
-                            </>
+                            </div>
                         )}
                     </td>
                 </tr>

@@ -193,7 +193,7 @@ export default function RoomListPage() {
           <div className="d-flex justify-content-between align-items-center mt-3">
             <small className="text-muted">Showing {filteredRooms.length} of {rooms.length} rooms</small>
             {filtersActive && (
-                <Button variant="link" size="sm" onClick={clearFilters}>Clear filters</Button>
+                <Button variant="outline-secondary" size="sm" onClick={clearFilters}>Clear filters</Button>
             )}
           </div>
         </div>

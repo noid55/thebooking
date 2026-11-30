@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { Nav, Navbar } from 'react-bootstrap';
+import { Container, Nav, Navbar } from 'react-bootstrap';
 import { useAuth } from '../auth/AuthContext';
 import AuthSection from '../auth/AuthSection';
 
@@ -7,7 +7,8 @@ export default function NavMenu() {
     const { user } = useAuth();
 
     return (
-        <Navbar expand="lg">
+        <Navbar expand="lg" data-bs-theme="dark" className="mb-3">
+            <Container fluid>
             <Navbar.Brand as={Link} to="/">TheBooking</Navbar.Brand>
             <Navbar.Toggle aria-controls="basic-navbar-nav" />
             <Navbar.Collapse id="basic-navbar-nav">
@@ -21,6 +22,7 @@ export default function NavMenu() {
                 </Nav>
                 <AuthSection />
             </Navbar.Collapse>
+        </Container>
         </Navbar>
     );
 }

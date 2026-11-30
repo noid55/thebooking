@@ -21,15 +21,15 @@ export default function EquipmentTable({equipmentList, onEquipmentDeleted}: Equi
                 <tr key={equipment.equipmentId}>
                     <td>{equipment.name}</td>
                     {onEquipmentDeleted && (
-                        <td className="text-center">
-                            <Link to={`/equipmentupdate/${equipment.equipmentId}`}>Update</Link>
-                            <Button
-                                onClick={() => onEquipmentDeleted(equipment.equipmentId!)}
-                                variant="link"
-                                className="text-danger"
-                            >
-                                Delete
-                            </Button>
+                        <td className="text-nowrap">
+                            <div className="d-flex gap-2">
+                                <Link to={`/equipmentupdate/${equipment.equipmentId}`}
+                                      className="btn btn-primary btn-sm">Update</Link>
+                                <Button onClick={() => onEquipmentDeleted(equipment.equipmentId!)}
+                                        variant="danger" size="sm">
+                                    Delete
+                                </Button>
+                            </div>
                         </td>
                     )}
                 </tr>

@@ -1,5 +1,9 @@
 @model thebooking.ViewModels.RoomSearchViewModel
 
+@{
+    ViewData["Title"] = "Rooms";
+}
+
 <h1>Rooms</h1>
 @* Only admins can create, edit and delete rooms *@
 @if (User.IsInRole("Admin"))

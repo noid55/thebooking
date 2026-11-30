@@ -1,5 +1,9 @@
 @model thebooking.ViewModels.RoomFormViewModel
 
+@{
+    ViewData["Title"] = "Edit Room";
+}
+
 <h2>Edit Room</h2>
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 <form asp-action="Edit">
