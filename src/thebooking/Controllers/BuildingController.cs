@@ -22,21 +22,37 @@ public class BuildingController : Controller
     {
         _logger.LogInformation("The building table was accessed.");
 
-        var buildings = await _buildingRepository.GetAll();
-        var buildingsViewModel = new BuildingsViewModel(buildings, "List of Buildings");
-        return View(buildingsViewModel);
+        try
+        {
+            var buildings = await _buildingRepository.GetAll();
+            var buildingsViewModel = new BuildingsViewModel(buildings, "List of Buildings");
+            return View(buildingsViewModel);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading the building table.");
+            return StatusCode(500, "An error occurred while loading the buildings. Please try again later.");
+        }
     }
 
     public async Task<IActionResult> Details(int id)
     {
-        var building = await _buildingRepository.GetBuildingById(id);
-        if (building == null)
+        try
         {
-            _logger.LogWarning("Building {BuildingId} was not found.", id);
-            return NotFound();
-        }
+            var building = await _buildingRepository.GetBuildingById(id);
+            if (building == null)
+            {
+                _logger.LogWarning("Building {BuildingId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(building);
+            return View(building);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading building {BuildingId}.", id);
+            return StatusCode(500, "An error occurred while loading the building. Please try again later.");
+        }
     }
     [HttpGet]
     public IActionResult Create()
@@ -66,14 +82,22 @@ public class BuildingController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var building = await _buildingRepository.GetBuildingById(id);
-        if (building == null)
+        try
         {
-            _logger.LogWarning("Building {BuildingId} was not found.", id);
-            return NotFound();
-        }
+            var building = await _buildingRepository.GetBuildingById(id);
+            if (building == null)
+            {
+                _logger.LogWarning("Building {BuildingId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(building);
+            return View(building);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading building {BuildingId} for editing.", id);
+            return StatusCode(500, "An error occurred while loading the building. Please try again later.");
+        }
     }
 
     [HttpPost]
@@ -106,14 +130,22 @@ public class BuildingController : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var building = await _buildingRepository.GetBuildingById(id);
-        if (building == null)
+        try
         {
-            _logger.LogWarning("Building {BuildingId} was not found.", id);
-            return NotFound();
-        }
+            var building = await _buildingRepository.GetBuildingById(id);
+            if (building == null)
+            {
+                _logger.LogWarning("Building {BuildingId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(building);
+            return View(building);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading building {BuildingId} for deletion.", id);
+            return StatusCode(500, "An error occurred while loading the building. Please try again later.");
+        }
     }
 
     [HttpPost]
