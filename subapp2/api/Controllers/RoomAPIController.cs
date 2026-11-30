@@ -13,7 +13,7 @@ public class RoomAPIController : ControllerBase
 {
     private readonly IRoomRepository _roomRepository;
     private readonly IBuildingRepository _buildingRepository;
-    private readonly IEquipmentRepository _equipmentRepository;   // used to check equipment IDs
+    private readonly IEquipmentRepository _equipmentRepository; // used to check equipment IDs
     private readonly ILogger<RoomAPIController> _logger;
 
     // The repositories come in through dependency injection (registered in Program.cs)
@@ -31,9 +31,16 @@ public class RoomAPIController : ControllerBase
     [HttpGet("roomlist")]
     public async Task<IActionResult> RoomList()
     {
-        var rooms = await _roomRepository.GetAll();
-        var dtos = rooms.Select(ToDto);
-        return Ok(dtos);
+        try
+        {
+            var rooms = await _roomRepository.GetAll();
+            return Ok(rooms.Select(ToDto));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[RoomAPIController] Failed to get the room list.");
+            return StatusCode(500, "An error occurred while loading the rooms.");
+        }
     }
 
     [Authorize]
@@ -52,7 +59,7 @@ public class RoomAPIController : ControllerBase
         {
             Name = roomDto.Name,
             Capacity = roomDto.Capacity,
-            BuildingId = roomDto.BuildingId,   // only the foreign key, not the Building object
+            BuildingId = roomDto.BuildingId, // only the foreign key, not the Building object
             Description = roomDto.Description,
             // N:M: the join rows are attached to the new room. EF Core inserts the room first and
             // fills in RoomId on these rows itself, all in the same SaveChanges
@@ -78,7 +85,7 @@ public class RoomAPIController : ControllerBase
             ModelState.AddModelError(nameof(RoomDto.Name), "A room with this name already exists in this building.");
             return ValidationProblem(ModelState);
         }
-        
+
         // Every equipment ID must exist before anything is saved (finding 1)
         if (!await EquipmentIdsExist(equipmentIds))
         {
@@ -98,22 +105,28 @@ public class RoomAPIController : ControllerBase
             _logger.LogError(ex, "Failed to create room.");
             return StatusCode(500, "An error occurred while creating the room.");
         }
-
-
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetRoom(int id)
     {
-        var room = await _roomRepository.GetRoomById(id);
-        if (room == null)
+        try
         {
-            _logger.LogError("[RoomAPIController] Room with ID {RoomId} not found.", id);
-            return NotFound($"Room with ID {id} not found.");
-        }
+            var room = await _roomRepository.GetRoomById(id);
+            if (room == null)
+            {
+                _logger.LogError("[RoomAPIController] Room with ID {RoomId} not found.", id);
+                return NotFound($"Room with ID {id} not found.");
+            }
 
-        // Return a DTO, not the entity, so lazy loading doesn't pull in Bookings
-        return Ok(ToDto(room));
+            // Return a DTO, not the entity, so lazy loading doesn't pull in Bookings
+            return Ok(ToDto(room));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[RoomAPIController] Failed to get room {RoomId:0000}", id);
+            return StatusCode(500, "An error occurred while loading the room.");
+        }
     }
 
     [Authorize]
@@ -158,8 +171,8 @@ public class RoomAPIController : ControllerBase
             ModelState.AddModelError(nameof(RoomDto.Name), "A room with this name already exists in this building.");
             return ValidationProblem(ModelState);
         }
-        
-        
+
+
         // ...and every equipment ID must exist. null skips the check, because the equipment isn't changed
         var equipmentIds = roomDto.EquipmentIds?.Distinct().ToList();
         if (equipmentIds != null && !await EquipmentIdsExist(equipmentIds))
@@ -217,7 +230,7 @@ public class RoomAPIController : ControllerBase
             return StatusCode(500, "An error occurred while deleting the room.");
         }
     }
-    
+
     // Checks that every equipment ID exists. If not, adds a field error to ModelState and returns false.
     // Called BEFORE anything is saved, so a bad ID can never leave a room half-saved.
     private async Task<bool> EquipmentIdsExist(List<int> equipmentIds)

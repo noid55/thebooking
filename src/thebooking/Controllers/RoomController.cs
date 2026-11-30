@@ -52,50 +52,74 @@ public class RoomController : Controller
         _logger.LogInformation("Room search: building {BuildingId}, min capacity {MinCapacity}, equipment {EquipmentIds}.",
             buildingId, minCapacity, string.Join(",", equipmentIds));
 
-        var rooms = await _roomRepository.Search(buildingId, minCapacity, equipmentIds);
-        var buildings = await _buildingRepository.GetAll();
-        var equipment = await _equipmentRepository.GetAll();
-
-        var viewModel = new RoomSearchViewModel
+        try
         {
-            Rooms = rooms,
-            BuildingId = buildingId,
-            MinCapacity = minCapacity,
-            EquipmentIds = equipmentIds,
-            BuildingSelectList = buildings.Select(b => new SelectListItem
-            {
-                Value = b.BuildingId.ToString(),
-                Text = b.Name,
-                Selected = b.BuildingId == buildingId
-            }).ToList(),
-            EquipmentSelectList = equipment.Select(e => new SelectListItem
-            {
-                Value = e.EquipmentId.ToString(),
-                Text = e.Name,
-                Selected = equipmentIds.Contains(e.EquipmentId)
-            }).ToList()
-        };
+            var rooms = await _roomRepository.Search(buildingId, minCapacity, equipmentIds);
+            var buildings = await _buildingRepository.GetAll();
+            var equipment = await _equipmentRepository.GetAll();
 
-        return View(viewModel);
+            var viewModel = new RoomSearchViewModel
+            {
+                Rooms = rooms,
+                BuildingId = buildingId,
+                MinCapacity = minCapacity,
+                EquipmentIds = equipmentIds,
+                BuildingSelectList = buildings.Select(b => new SelectListItem
+                {
+                    Value = b.BuildingId.ToString(),
+                    Text = b.Name,
+                    Selected = b.BuildingId == buildingId
+                }).ToList(),
+                EquipmentSelectList = equipment.Select(e => new SelectListItem
+                {
+                    Value = e.EquipmentId.ToString(),
+                    Text = e.Name,
+                    Selected = equipmentIds.Contains(e.EquipmentId)
+                }).ToList()
+            };
+
+            return View(viewModel);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while searching for rooms.");
+            return StatusCode(500, "An error occurred while loading the rooms. Please try again later.");
+        }
     }
 
     public async Task<IActionResult> Details(int id)
     {
-        var room = await _roomRepository.GetRoomById(id);
-        if (room == null)
+        try
         {
-            _logger.LogWarning("Room {RoomId} was not found.", id);
-            return NotFound();
-        }
+            var room = await _roomRepository.GetRoomById(id);
+            if (room == null)
+            {
+                _logger.LogWarning("Room {RoomId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(room);
+            return View(room);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading room {RoomId}.", id);
+            return StatusCode(500, "An error occurred while loading the room. Please try again later.");
+        }
     }
 
     [HttpGet]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create()
     {
-        return View(await CreateRoomFormViewModel(new Room(), new List<int>()));
+        try
+        {
+            return View(await CreateRoomFormViewModel(new Room(), new List<int>()));
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading the create room form.");
+            return StatusCode(500, "An error occurred while loading the form. Please try again later.");
+        }
     }
 
     [HttpPost]
@@ -130,16 +154,24 @@ public class RoomController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(int id)
     {
-        var room = await _roomRepository.GetRoomById(id);
-        if (room == null)
+        try
         {
-            _logger.LogWarning("Room {RoomId} was not found.", id);
-            return NotFound();
-        }
+            var room = await _roomRepository.GetRoomById(id);
+            if (room == null)
+            {
+                _logger.LogWarning("Room {RoomId} was not found.", id);
+                return NotFound();
+            }
 
-        // utstyret rommet har fra før skal være krysset av
-        var currentEquipmentIds = room.RoomEquipments?.Select(re => re.EquipmentId).ToList() ?? new List<int>();
-        return View(await CreateRoomFormViewModel(room, currentEquipmentIds));
+            // The equipment the room already has should be ticked
+            var currentEquipmentIds = room.RoomEquipments?.Select(re => re.EquipmentId).ToList() ?? new List<int>();
+            return View(await CreateRoomFormViewModel(room, currentEquipmentIds));
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading room {RoomId} for editing.", id);
+            return StatusCode(500, "An error occurred while loading the room. Please try again later.");
+        }
     }
 
     [HttpPost]
@@ -180,14 +212,22 @@ public class RoomController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        var room = await _roomRepository.GetRoomById(id);
-        if (room == null)
+        try
         {
-            _logger.LogWarning("Room {RoomId} was not found.", id);
-            return NotFound();
-        }
+            var room = await _roomRepository.GetRoomById(id);
+            if (room == null)
+            {
+                _logger.LogWarning("Room {RoomId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(room);
+            return View(room);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading room {RoomId} for deletion.", id);
+            return StatusCode(500, "An error occurred while loading the room. Please try again later.");
+        }
     }
 
     [HttpPost]

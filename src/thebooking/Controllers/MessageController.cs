@@ -78,21 +78,29 @@ public class MessageController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var message = await _messageRepository.GetMessageById(id);
-        if (message == null)
+        try
         {
-            _logger.LogWarning("Message {MessageId} was not found.", id);
-            return NotFound();
-        }
+            var message = await _messageRepository.GetMessageById(id);
+            if (message == null)
+            {
+                _logger.LogWarning("Message {MessageId} was not found.", id);
+                return NotFound();
+            }
 
-        // Only the author can edit a message
-        if (message.UserId != GetCurrentUserId())
+            // Only the author can edit a message
+            if (message.UserId != GetCurrentUserId())
+            {
+                _logger.LogWarning("User {UserId} tried to edit message {MessageId} without permission.", GetCurrentUserId(), id);
+                return Forbid();
+            }
+
+            return View(message);
+        }
+        catch (Exception e)
         {
-            _logger.LogWarning("User {UserId} tried to edit message {MessageId} without permission.", GetCurrentUserId(), id);
-            return Forbid();
+            _logger.LogError(e, "An error occurred while loading message {MessageId} for editing.", id);
+            return StatusCode(500, "An error occurred while loading the message. Please try again later.");
         }
-
-        return View(message);
     }
 
     [HttpPost]

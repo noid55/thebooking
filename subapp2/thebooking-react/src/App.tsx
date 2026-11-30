@@ -6,6 +6,7 @@ import HomePage from './home/HomePage'
 import RoomListPage from './rooms/RoomListPage'
 import RoomUpdatePage from './rooms/RoomUpdatePage'
 import RoomCreatePage from './rooms/RoomCreatePage'
+import RoomDetailsPage from './rooms/RoomDetailsPage'
 import BuildingListPage from './buildings/BuildingListPage'
 import BuildingCreatePage from './buildings/BuildingCreatePage'
 import BuildingUpdatePage from './buildings/BuildingUpdatePage'
@@ -36,6 +37,7 @@ export default function App() {
                             {/* Public: anyone can see these */}
                             <Route path="/" element={<HomePage/>}/>
                             <Route path="/rooms" element={<RoomListPage/>}/>
+                            <Route path="/roomdetails/:roomId" element={<RoomDetailsPage/>}/>
                             <Route path="/buildings" element={<BuildingListPage/>}/>
                             <Route path="/equipment" element={<EquipmentListPage/>}/>
                             <Route path="/login" element={<LoginPage/>}/>
