@@ -68,9 +68,17 @@ public class BookingController : Controller
     {
         _logger.LogInformation("The booking table was accessed.");
 
-        var bookings = await _bookingRepository.GetAll();
-        var bookingsViewModel = new BookingsViewModel(bookings, "All Bookings");
-        return View(bookingsViewModel);
+        try
+        {
+            var bookings = await _bookingRepository.GetAll();
+            var bookingsViewModel = new BookingsViewModel(bookings, "All Bookings");
+            return View(bookingsViewModel);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading the booking table.");
+            return StatusCode(500, "An error occurred while loading the bookings. Please try again later.");
+        }
     }
 
     // The bookings of the logged-in user (My bookings). Uses the same view as Table.
@@ -79,9 +87,17 @@ public class BookingController : Controller
         var userId = GetCurrentUserId();
         _logger.LogInformation("User {UserId} opened their bookings.", userId);
 
-        var bookings = await _bookingRepository.GetBookingsForUser(userId);
-        var bookingsViewModel = new BookingsViewModel(bookings, "My Bookings");
-        return View("Table", bookingsViewModel);
+        try
+        {
+            var bookings = await _bookingRepository.GetBookingsForUser(userId);
+            var bookingsViewModel = new BookingsViewModel(bookings, "My Bookings");
+            return View("Table", bookingsViewModel);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading the bookings for user {UserId}.", userId);
+            return StatusCode(500, "An error occurred while loading your bookings. Please try again later.");
+        }
     }
 
 
@@ -90,66 +106,82 @@ public class BookingController : Controller
     {
         _logger.LogInformation("Study group search: course {Course}, building {BuildingId}, date {Date}.", course, buildingId, date);
 
-        var sessions = await _bookingRepository.SearchOpenSessions(course, buildingId, date);
-        var buildings = await _buildingRepository.GetAll();
-
-        var viewModel = new OpenSessionsViewModel
+        try
         {
-            Sessions = sessions,
-            Course = course,
-            BuildingId = buildingId,
-            Date = date,
-            BuildingSelectList = buildings.Select(b => new SelectListItem
-            {
-                Value = b.BuildingId.ToString(),
-                Text = b.Name,
-                Selected = b.BuildingId == buildingId
-            }).ToList()
-        };
+            var sessions = await _bookingRepository.SearchOpenSessions(course, buildingId, date);
+            var buildings = await _buildingRepository.GetAll();
 
-        return View(viewModel);
+            var viewModel = new OpenSessionsViewModel
+            {
+                Sessions = sessions,
+                Course = course,
+                BuildingId = buildingId,
+                Date = date,
+                BuildingSelectList = buildings.Select(b => new SelectListItem
+                {
+                    Value = b.BuildingId.ToString(),
+                    Text = b.Name,
+                    Selected = b.BuildingId == buildingId
+                }).ToList()
+            };
+
+            return View(viewModel);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while searching for study groups.");
+            return StatusCode(500, "An error occurred while loading the study groups. Please try again later.");
+        }
     }
 
     // Shows the booking, the participants and the messages.
     // The ViewModel tells the view what the logged-in user is allowed to do.
-    public async Task<IActionResult> Details(int id)
+       public async Task<IActionResult> Details(int id)
     {
-        var booking = await _bookingRepository.GetBookingById(id);
-        if (booking == null)
+        try
         {
-            _logger.LogWarning("Booking {BookingId} was not found.", id);
-            return NotFound();
+            var booking = await _bookingRepository.GetBookingById(id);
+            if (booking == null)
+            {
+                _logger.LogWarning("Booking {BookingId} was not found.", id);
+                return NotFound();
+            }
+
+            var userId = GetCurrentUserId();
+            var isParticipant = await _participationRepository.IsParticipant(id, userId);
+
+            // Private sessions can only be seen by the owner, an admin and students who have already joined
+            if (!booking.IsOpen && !CanManageBooking(booking) && !isParticipant)
+            {
+                _logger.LogWarning("User {UserId} tried to open private booking {BookingId} without permission.", userId, id);
+                return Forbid();
+            }
+
+            var joinErrors = await _bookingService.ValidateJoin(booking, userId);
+            var canPostMessage = await _bookingService.CanPostMessage(booking, userId);
+
+            var viewModel = new BookingDetailsViewModel
+            {
+                Booking = booking,
+                CurrentUserId = userId,
+                IsAdmin = User.IsInRole("Admin"),
+                CanManage = CanManageBooking(booking),
+                IsParticipant = isParticipant,
+                CanJoin = joinErrors.Count == 0,
+                JoinErrors = joinErrors,
+                CanPostMessage = canPostMessage,
+                // Messages are private: only the owner, the participants and an admin can read them
+                CanSeeMessages = canPostMessage || User.IsInRole("Admin"),
+                NewMessage = new Message { BookingId = id }
+            };
+
+            return View(viewModel);
         }
-
-        var userId = GetCurrentUserId();
-        var isParticipant = await _participationRepository.IsParticipant(id, userId);
-
-        // Private sessions can only be seen by the owner, an admin and students who have already joined
-        if (!booking.IsOpen && !CanManageBooking(booking) && !isParticipant)
+        catch (Exception e)
         {
-            _logger.LogWarning("User {UserId} tried to open private booking {BookingId} without permission.", userId, id);
-            return Forbid();
+            _logger.LogError(e, "An error occurred while loading booking {BookingId}.", id);
+            return StatusCode(500, "An error occurred while loading the booking. Please try again later.");
         }
-
-        var joinErrors = await _bookingService.ValidateJoin(booking, userId);
-        var canPostMessage = await _bookingService.CanPostMessage(booking, userId);
-
-        var viewModel = new BookingDetailsViewModel
-        {
-            Booking = booking,
-            CurrentUserId = userId,
-            IsAdmin = User.IsInRole("Admin"),
-            CanManage = CanManageBooking(booking),
-            IsParticipant = isParticipant,
-            CanJoin = joinErrors.Count == 0,
-            JoinErrors = joinErrors,
-            CanPostMessage = canPostMessage,
-            // Messages are private: only the owner, the participants and an admin can read them
-            CanSeeMessages = canPostMessage || User.IsInRole("Admin"),
-            NewMessage = new Message { BookingId = id }
-        };
-
-        return View(viewModel);
     }
     // roomId is optional: it comes from the "Book this room" button on Room Details
     [HttpGet]
@@ -162,7 +194,16 @@ public class BookingController : Controller
             StartTime = start,
             EndTime = start.AddHours(1)
         };
-        return View(await CreateBookingFormViewModel(booking));
+
+        try
+        {
+            return View(await CreateBookingFormViewModel(booking));
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading the create booking form.");
+            return StatusCode(500, "An error occurred while loading the form. Please try again later.");
+        }
     }
 
     [HttpPost]
@@ -205,26 +246,34 @@ public class BookingController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var booking = await _bookingRepository.GetBookingById(id);
-        if (booking == null)
+        try
         {
-            _logger.LogWarning("Booking {BookingId} was not found.", id);
-            return NotFound();
-        }
+            var booking = await _bookingRepository.GetBookingById(id);
+            if (booking == null)
+            {
+                _logger.LogWarning("Booking {BookingId} was not found.", id);
+                return NotFound();
+            }
 
-        if (!CanManageBooking(booking))
+            if (!CanManageBooking(booking))
+            {
+                _logger.LogWarning("User {UserId} tried to edit booking {BookingId} without permission.", GetCurrentUserId(), id);
+                return Forbid();
+            }
+
+            if (!_bookingService.CanBeChanged(booking))
+            {
+                TempData["Error"] = "A cancelled booking, or a booking that has already started, cannot be edited.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            return View(await CreateBookingFormViewModel(booking));
+        }
+        catch (Exception e)
         {
-            _logger.LogWarning("User {UserId} tried to edit booking {BookingId} without permission.", GetCurrentUserId(), id);
-            return Forbid();
+            _logger.LogError(e, "An error occurred while loading booking {BookingId} for editing.", id);
+            return StatusCode(500, "An error occurred while loading the booking. Please try again later.");
         }
-
-        if (!_bookingService.CanBeChanged(booking))
-        {
-            TempData["Error"] = "A cancelled booking, or a booking that has already started, cannot be edited.";
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        return View(await CreateBookingFormViewModel(booking));
     }
 
     [HttpPost]
@@ -405,20 +454,28 @@ public class BookingController : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var booking = await _bookingRepository.GetBookingById(id);
-        if (booking == null)
+        try
         {
-            _logger.LogWarning("Booking {BookingId} was not found.", id);
-            return NotFound();
-        }
+            var booking = await _bookingRepository.GetBookingById(id);
+            if (booking == null)
+            {
+                _logger.LogWarning("Booking {BookingId} was not found.", id);
+                return NotFound();
+            }
 
-        if (!CanManageBooking(booking))
+            if (!CanManageBooking(booking))
+            {
+                _logger.LogWarning("User {UserId} tried to delete booking {BookingId} without permission.", GetCurrentUserId(), id);
+                return Forbid();
+            }
+
+            return View(booking);
+        }
+        catch (Exception e)
         {
-            _logger.LogWarning("User {UserId} tried to delete booking {BookingId} without permission.", GetCurrentUserId(), id);
-            return Forbid();
+            _logger.LogError(e, "An error occurred while loading booking {BookingId} for deletion.", id);
+            return StatusCode(500, "An error occurred while loading the booking. Please try again later.");
         }
-
-        return View(booking);
     }
 
     [HttpPost]

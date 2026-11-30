@@ -22,21 +22,37 @@ public class EquipmentController : Controller
     {
         _logger.LogInformation("The equipment table was accessed.");
 
-        var equipment = await _equipmentRepository.GetAll();
-        var equipmentListViewModel = new EquipmentListViewModel(equipment, "List of Equipment");
-        return View(equipmentListViewModel);
+        try
+        {
+            var equipment = await _equipmentRepository.GetAll();
+            var equipmentListViewModel = new EquipmentListViewModel(equipment, "List of Equipment");
+            return View(equipmentListViewModel);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading the equipment table.");
+            return StatusCode(500, "An error occurred while loading the equipment. Please try again later.");
+        }
     }
 
     public async Task<IActionResult> Details(int id)
     {
-        var equipment = await _equipmentRepository.GetEquipmentById(id);
-        if (equipment == null)
+        try
         {
-            _logger.LogWarning("Equipment {EquipmentId} was not found.", id);
-            return NotFound();
-        }
+            var equipment = await _equipmentRepository.GetEquipmentById(id);
+            if (equipment == null)
+            {
+                _logger.LogWarning("Equipment {EquipmentId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(equipment);
+            return View(equipment);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading equipment {EquipmentId}.", id);
+            return StatusCode(500, "An error occurred while loading the equipment. Please try again later.");
+        }
     }
 
     [HttpGet]
@@ -69,14 +85,22 @@ public class EquipmentController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var equipment = await _equipmentRepository.GetEquipmentById(id);
-        if (equipment == null)
+        try
         {
-            _logger.LogWarning("Equipment {EquipmentId} was not found.", id);
-            return NotFound();
-        }
+            var equipment = await _equipmentRepository.GetEquipmentById(id);
+            if (equipment == null)
+            {
+                _logger.LogWarning("Equipment {EquipmentId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(equipment);
+            return View(equipment);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading equipment {EquipmentId} for editing.", id);
+            return StatusCode(500, "An error occurred while loading the equipment. Please try again later.");
+        }
     }
 
     [HttpPost]
@@ -110,14 +134,22 @@ public class EquipmentController : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var equipment = await _equipmentRepository.GetEquipmentById(id);
-        if (equipment == null)
+        try
         {
-            _logger.LogWarning("Equipment {EquipmentId} was not found.", id);
-            return NotFound();
-        }
+            var equipment = await _equipmentRepository.GetEquipmentById(id);
+            if (equipment == null)
+            {
+                _logger.LogWarning("Equipment {EquipmentId} was not found.", id);
+                return NotFound();
+            }
 
-        return View(equipment);
+            return View(equipment);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "An error occurred while loading equipment {EquipmentId} for deletion.", id);
+            return StatusCode(500, "An error occurred while loading the equipment. Please try again later.");
+        }
     }
 
 
