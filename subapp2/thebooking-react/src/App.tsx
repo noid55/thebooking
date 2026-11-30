@@ -30,8 +30,8 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
             <AuthProvider>
                 <Router>
+                    <NavMenu/>
                     <Container>
-                        <NavMenu/>
                         <Routes>
                             {/* Public: anyone can see these */}
                             <Route path="/" element={<HomePage/>}/>
