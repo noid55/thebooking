@@ -24,7 +24,7 @@ export default function BookingTable({bookings, onBookingDeleted, onBookingCance
             <tr>
                 <th>Room</th>
                 <th className="d-none d-md-table-cell">Course</th>
-                <th className="d-none d-md-table-cell">Topic</th>
+                <th>Topic</th>
                 <th>Date</th>
                 <th>Time</th>
                 <th>Status</th>
@@ -36,7 +36,7 @@ export default function BookingTable({bookings, onBookingDeleted, onBookingCance
                 <tr key={booking.bookingId}>
                     <td>{booking.roomName ?? '–'}</td>
                     <td className="d-none d-md-table-cell">{booking.course || '–'}</td>
-                    <td className="d-none d-md-table-cell">{booking.topic}</td>
+                    <td>{booking.topic}</td>
                     <td>{formatDate(booking.startTime)}</td>
                     <td>{formatTime(booking.startTime)}–{formatTime(booking.endTime)}</td>
                     <td>
