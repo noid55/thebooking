@@ -5,6 +5,7 @@ using Serilog;
 using Serilog.Events;
 using thebooking.Services;
 using thebooking.Data;
+using Microsoft.AspNetCore.Mvc;
 
 // Every run of the app gets its own log file, with date and time in the name
 var logFileName = $"Logs/app_{DateTime.Now:yyyyMMdd_HHmmss}.log";
@@ -12,7 +13,11 @@ var logFileName = $"Logs/app_{DateTime.Now:yyyyMMdd_HHmmss}.log";
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers with Razor views
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Checks the antiforgery token on every POST/PUT/DELETE (CSRF protection)
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
 
 builder.Services.AddSerilog((service, loggerConfiguration) =>
 {
