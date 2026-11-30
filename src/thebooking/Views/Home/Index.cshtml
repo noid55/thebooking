@@ -4,10 +4,11 @@
 
 <div class="text-center">
     <h1 class="display-4">Welcome to IREE Booking</h1>
-    
+
     <div id="carouselImages" class="carousel slide" data-bs-ride="true">
         <div class="carousel-indicators">
-            <button type="button" data-bs-target="#carouselImages" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+            <button type="button" data-bs-target="#carouselImages" data-bs-slide-to="0" class="active"
+                    aria-current="true" aria-label="Slide 1"></button>
             <button type="button" data-bs-target="#carouselImages" data-bs-slide-to="1" aria-label="Slide 2"></button>
             <button type="button" data-bs-target="#carouselImages" data-bs-slide-to="2" aria-label="Slide 3"></button>
         </div>
@@ -32,5 +33,9 @@
             <span class="carousel-control-next-icon" aria-hidden="true"></span>
             <span class="visually-hidden">Next</span>
         </button>
+    </div>
+    <div class="mt-4">
+        <a asp-controller="Booking" asp-action="Create" class="btn btn-primary btn-lg">Book a room</a>
+        <a asp-controller="Booking" asp-action="Open" class="btn btn-outline-primary btn-lg">Find study groups</a>
     </div>
 </div>

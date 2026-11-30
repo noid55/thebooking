@@ -1,5 +1,8 @@
 @model thebooking.ViewModels.EquipmentListViewModel
 @* Only admins can open this page (see [Authorize(Roles = "Admin")] on EquipmentController) *@
+@{
+    ViewData["Title"] = Model.CurrentViewName;
+}
 <h1>@Model.CurrentViewName</h1>
 <a asp-action="Create" class="btn btn-primary">Create new equipment</a>
 <table class="table table-striped">

@@ -2,6 +2,7 @@
 @model thebooking.ViewModels.BookingDetailsViewModel
 
 @{
+    ViewData["Title"] = "Booking details";
     var booking = Model.Booking;
     // The owner counts as one of the participants
     var participantCount = (booking.Participations?.Count ?? 0) + 1;
